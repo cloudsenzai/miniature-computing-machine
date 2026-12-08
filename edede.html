@@ -1,0 +1,2679 @@
+# 幽玄 - 日本の伝統芸術と美意識のアーカイブ
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>幽玄 YUGEN — 日本の伝統芸術と美意識のアーカイブ</title>
+  <!-- Google Fonts: 明朝体・筆文字・ゴシック体の読み込み -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500&family=Shippori+Mincho:wght@400;500;600;700&family=Yuji+Syuku&display=swap" rel="stylesheet">
+  <style>
+    /* ==========================================================================
+       CSS Variables & Japanese Traditional Color Palette (日本の伝統色)
+       ========================================================================== */
+    :root {
+      --color-washi: #F7F4EB;       /* 生成り・和紙色 */
+      --color-washi-dark: #EBE5D5;  /* 鳥の子色 */
+      --color-sumi: #1C1B19;        /* 墨色 */
+      --color-sumi-light: #4A4742;  /* 鈍色 */
+      --color-shu: #B8332A;         /* 朱色 */
+      --color-kin: #C5A059;         /* 金箔・山吹茶 */
+      --color-ai: #1E364D;          /* 藍色 */
+      --color-matcha: #536B4B;      /* 利休鼠・抹茶色 */
+      
+      --font-mincho: 'Shippori Mincho', serif;
+      --font-brush: 'Yuji Syuku', serif;
+      --font-gothic: 'Noto Sans JP', sans-serif;
+      
+      --transition-slow: 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+      --transition-med: 0.4s cubic-bezier(0.25, 1, 0.5, 1);
+    }
+
+    /* ==========================================================================
+       Reset & Base Styles
+       ========================================================================== */
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      font-size: 16px;
+      background-color: var(--color-washi);
+      color: var(--color-sumi);
+    }
+
+    body {
+      font-family: var(--font-mincho);
+      line-height: 2.0;
+      overflow-x: hidden;
+      position: relative;
+      /* 和紙の微細な質感をCSSグラデーションとノイズ風パターンで表現 */
+      background-image: 
+        radial-gradient(rgba(28, 27, 25, 0.03) 1px, transparent 0),
+        radial-gradient(rgba(197, 160, 89, 0.04) 1px, transparent 0);
+      background-size: 24px 24px;
+      background-position: 0 0, 12px 12px;
+    }
+
+    /* 背景アニメーション用キャンバス（金箔・桜吹雪のパーティクル） */
+    #ambient-canvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* 縦書きユーティリティ */
+    .tategaki {
+      writing-mode: vertical-rl;
+      text-orientation: upright;
+    }
+
+    /* ==========================================================================
+       Navigation & Site Search (ヘッダー＆サイト内検索)
+       ========================================================================== */
+    header {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      padding: 1.1rem 2.5rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1.5rem;
+      z-index: 100;
+      transition: background-color 0.4s ease, padding 0.4s ease, box-shadow 0.4s ease;
+    }
+
+    header.scrolled {
+      background-color: rgba(247, 244, 235, 0.95);
+      backdrop-filter: blur(8px);
+      padding: 0.85rem 2.5rem;
+      box-shadow: 0 2px 20px rgba(28, 27, 25, 0.06);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.8rem;
+      text-decoration: none;
+      color: var(--color-sumi);
+      flex-shrink: 0;
+    }
+
+    .brand-hanko {
+      width: 34px;
+      height: 34px;
+      border: 2px solid var(--color-shu);
+      color: var(--color-shu);
+      font-family: var(--font-brush);
+      font-size: 0.95rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      line-height: 1;
+      border-radius: 3px;
+      transform: rotate(-3deg);
+    }
+
+    .brand-title {
+      font-size: 1.3rem;
+      font-weight: 700;
+      letter-spacing: 0.25em;
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 1.6rem;
+    }
+
+    nav ul {
+      display: flex;
+      list-style: none;
+      gap: 1.5rem;
+    }
+
+    nav a {
+      text-decoration: none;
+      color: var(--color-sumi);
+      font-size: 0.92rem;
+      letter-spacing: 0.14em;
+      position: relative;
+      padding-bottom: 4px;
+      transition: color 0.3s ease;
+      white-space: nowrap;
+    }
+
+    nav a::after {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      width: 0%;
+      height: 1px;
+      background-color: var(--color-shu);
+      transition: width 0.3s ease;
+    }
+
+    nav a:hover {
+      color: var(--color-shu);
+    }
+
+    nav a:hover::after {
+      width: 100%;
+    }
+
+    /* サイト内検索ボックス */
+    .site-search-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+      background: rgba(255, 255, 255, 0.78);
+      border: 1px solid rgba(28, 27, 25, 0.25);
+      padding: 0.3rem 0.75rem;
+      border-radius: 2px;
+      transition: border-color 0.3s ease, background-color 0.3s ease;
+    }
+
+    .site-search-wrap:focus-within {
+      border-color: var(--color-shu);
+      background: #FFFFFF;
+    }
+
+    .search-icon {
+      width: 15px;
+      height: 15px;
+      color: var(--color-sumi-light);
+      flex-shrink: 0;
+      margin-right: 0.45rem;
+    }
+
+    #site-search-input {
+      border: none;
+      background: transparent;
+      font-family: var(--font-mincho);
+      font-size: 0.88rem;
+      color: var(--color-sumi);
+      width: 160px;
+      outline: none;
+      letter-spacing: 0.08em;
+    }
+
+    #site-search-input::placeholder {
+      color: rgba(74, 71, 66, 0.65);
+    }
+
+    #site-search-clear {
+      border: none;
+      background: transparent;
+      color: var(--color-sumi-light);
+      font-size: 1.1rem;
+      line-height: 1;
+      cursor: pointer;
+      padding: 0 0.2rem;
+      display: none;
+    }
+
+    #site-search-clear.visible {
+      display: inline-block;
+    }
+
+    #site-search-clear:hover {
+      color: var(--color-shu);
+    }
+
+    /* 検索結果ステータスバー（検索中のみ表示） */
+    .search-status-bar {
+      position: fixed;
+      top: 68px;
+      left: 0;
+      width: 100%;
+      background: rgba(28, 27, 25, 0.92);
+      color: var(--color-washi);
+      z-index: 95;
+      padding: 0.75rem 2rem;
+      display: none;
+      justify-content: center;
+      align-items: center;
+      gap: 1.5rem;
+      font-size: 0.9rem;
+      letter-spacing: 0.12em;
+      border-bottom: 1px solid var(--color-kin);
+    }
+
+    .search-status-bar.active {
+      display: flex;
+      flex-wrap: wrap;
+    }
+
+    .search-status-count strong {
+      color: var(--color-kin);
+      font-weight: 600;
+    }
+
+    .search-reset-link {
+      background: transparent;
+      border: 1px solid var(--color-kin);
+      color: var(--color-kin);
+      font-family: var(--font-mincho);
+      font-size: 0.8rem;
+      padding: 0.25rem 0.9rem;
+      cursor: pointer;
+      letter-spacing: 0.1em;
+      transition: all 0.25s ease;
+    }
+
+    .search-reset-link:hover {
+      background: var(--color-kin);
+      color: var(--color-sumi);
+    }
+
+    /* 検索ヒット強調・非該当要素の制御 */
+    mark.search-highlight {
+      background-color: rgba(197, 160, 89, 0.38);
+      color: inherit;
+      padding: 0 2px;
+      border-bottom: 1px solid var(--color-shu);
+    }
+
+    .search-hidden {
+      display: none !important;
+    }
+
+    .no-search-results {
+      text-align: center;
+      padding: 4rem 2rem;
+      background: rgba(255, 255, 255, 0.65);
+      border: 1px dashed rgba(28, 27, 25, 0.25);
+      max-width: 680px;
+      margin: 2rem auto;
+      display: none;
+    }
+
+    .no-search-results.visible {
+      display: block;
+    }
+
+    .no-search-results p {
+      font-size: 1.05rem;
+      margin-bottom: 1.2rem;
+      color: var(--color-sumi);
+    }
+
+    /* 隠し秘伝アーカイブ（特別検索ヒット時表示） */
+    .secret-archive-panel {
+      display: none;
+      max-width: 820px;
+      margin: 7.5rem auto 3rem;
+      padding: 3.5rem 2.5rem;
+      background: rgba(255, 255, 255, 0.92);
+      border: 2px solid var(--color-kin);
+      box-shadow: 0 20px 50px rgba(28, 27, 25, 0.15);
+      text-align: center;
+      position: relative;
+      z-index: 10;
+    }
+
+    .secret-archive-panel.visible {
+      display: block;
+    }
+
+    .secret-badge {
+      display: inline-block;
+      border: 1px solid var(--color-shu);
+      color: var(--color-shu);
+      font-size: 0.8rem;
+      padding: 0.2rem 1rem;
+      letter-spacing: 0.25em;
+      margin-bottom: 1rem;
+    }
+
+    .secret-title {
+      font-family: var(--font-brush);
+      font-size: clamp(1.8rem, 4vw, 2.6rem);
+      color: var(--color-sumi);
+      letter-spacing: 0.2em;
+      margin-bottom: 1rem;
+    }
+
+    .secret-desc {
+      font-size: 0.98rem;
+      color: var(--color-sumi-light);
+      max-width: 620px;
+      margin: 0 auto 2rem;
+      line-height: 2;
+    }
+
+    .secret-video-wrap {
+      margin: 0 auto 2rem;
+    }
+
+    .secret-symbol-card {
+      max-width: 480px;
+      margin: 0 auto 2rem;
+      padding: 2rem;
+      background: var(--color-washi);
+      border: 1px solid rgba(197, 160, 89, 0.5);
+    }
+
+    .secret-symbol-char {
+      font-family: var(--font-mincho);
+      font-size: 4.5rem;
+      line-height: 1.1;
+      color: var(--color-shu);
+      margin-bottom: 0.5rem;
+    }
+
+    .secret-symbol-caption {
+      font-size: 0.9rem;
+      color: var(--color-sumi-light);
+      letter-spacing: 0.12em;
+    }
+
+    .secret-actions {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+
+    /* ==========================================================================
+       Hero Section (メインビジュアル)
+       ========================================================================== */
+    .hero {
+      position: relative;
+      height: 100vh;
+      min-height: 680px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      z-index: 2;
+    }
+
+    .hero-bg {
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+    }
+
+    .hero-bg img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      filter: brightness(0.7) contrast(1.05);
+      transform: scale(1.05);
+      animation: slowZoom 24s infinite alternate ease-in-out;
+    }
+
+    @keyframes slowZoom {
+      0% { transform: scale(1.02); }
+      100% { transform: scale(1.1); }
+    }
+
+    .hero-overlay {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        to bottom,
+        rgba(28, 27, 25, 0.38) 0%,
+        rgba(28, 27, 25, 0.22) 50%,
+        var(--color-washi) 100%
+      );
+    }
+
+    .hero-content {
+      display: flex;
+      flex-direction: row-reverse;
+      align-items: flex-start;
+      gap: 3rem;
+      color: #FFFFFF;
+      text-shadow: 0 4px 20px rgba(0, 0, 0, 0.55);
+      padding: 2rem;
+      z-index: 3;
+    }
+
+    .hero-main-copy {
+      font-family: var(--font-brush);
+      font-size: clamp(2.4rem, 5vw, 4.2rem);
+      letter-spacing: 0.35em;
+      line-height: 1.4;
+      height: 55vh;
+      max-height: 460px;
+    }
+
+    .hero-sub-copy {
+      font-family: var(--font-mincho);
+      font-size: clamp(0.95rem, 1.5vw, 1.15rem);
+      letter-spacing: 0.25em;
+      line-height: 2.2;
+      height: 52vh;
+      max-height: 440px;
+      opacity: 0.94;
+      padding-top: 2rem;
+    }
+
+    .scroll-indicator {
+      position: absolute;
+      bottom: 2.5rem;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.5rem;
+      color: var(--color-sumi);
+      font-size: 0.8rem;
+      letter-spacing: 0.2em;
+      z-index: 3;
+    }
+
+    .scroll-line {
+      width: 1px;
+      height: 48px;
+      background: linear-gradient(to bottom, var(--color-sumi), transparent);
+      animation: scrollPulse 2s infinite;
+    }
+
+    @keyframes scrollPulse {
+      0% { transform: scaleY(0); transform-origin: top; }
+      50% { transform: scaleY(1); transform-origin: top; }
+      51% { transform: scaleY(1); transform-origin: bottom; }
+      100% { transform: scaleY(0); transform-origin: bottom; }
+    }
+
+    /* ==========================================================================
+       Section Common Layout & Prologue (序章)
+       ========================================================================== */
+    section {
+      position: relative;
+      z-index: 2;
+      padding: 6.5rem 2rem;
+      max-width: 1240px;
+      margin: 0 auto;
+    }
+
+    .section-header {
+      text-align: center;
+      margin-bottom: 4rem;
+    }
+
+    .section-en {
+      display: block;
+      font-family: var(--font-gothic);
+      font-size: 0.75rem;
+      letter-spacing: 0.35em;
+      color: var(--color-shu);
+      text-transform: uppercase;
+      margin-bottom: 0.6rem;
+    }
+
+    .section-title {
+      font-size: clamp(1.8rem, 3.2vw, 2.5rem);
+      font-weight: 600;
+      letter-spacing: 0.2em;
+      position: relative;
+      display: inline-block;
+      padding-bottom: 1rem;
+    }
+
+    .section-title::after {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 40px;
+      height: 2px;
+      background-color: var(--color-kin);
+    }
+
+    .section-lead {
+      max-width: 780px;
+      margin: 1.8rem auto 0;
+      font-size: 1rem;
+      color: var(--color-sumi-light);
+      line-height: 2.1;
+      text-align: justify;
+    }
+
+    /* 序章（プロローグ）特別レイアウト */
+    .prologue-box {
+      max-width: 860px;
+      margin: 0 auto;
+      background: rgba(255, 255, 255, 0.65);
+      border-top: 1px solid var(--color-kin);
+      border-bottom: 1px solid var(--color-kin);
+      padding: 4rem 3.5rem;
+      position: relative;
+    }
+
+    .prologue-box::before,
+    .prologue-box::after {
+      content: '❖';
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+      color: var(--color-kin);
+      background: var(--color-washi);
+      padding: 0 1rem;
+      font-size: 1rem;
+    }
+
+    .prologue-box::before { top: -0.8rem; }
+    .prologue-box::after { bottom: -0.8rem; }
+
+    .prologue-heading {
+      text-align: center;
+      font-size: 1.5rem;
+      font-weight: 600;
+      letter-spacing: 0.25em;
+      margin-bottom: 2.2rem;
+      color: var(--color-sumi);
+    }
+
+    .prologue-paragraphs p {
+      font-size: 1.02rem;
+      line-height: 2.25;
+      color: var(--color-sumi);
+      margin-bottom: 1.6rem;
+      text-align: justify;
+    }
+
+    .prologue-paragraphs p:last-child {
+      margin-bottom: 0;
+    }
+
+    /* スクロール出現アニメーション */
+    .reveal {
+      opacity: 0;
+      transform: translateY(35px);
+      transition: opacity var(--transition-slow), transform var(--transition-slow);
+    }
+
+    .reveal.active {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* ==========================================================================
+       Philosophy Section (美意識：侘び・寂び・幽玄・間・自然)
+       ========================================================================== */
+    .philosophy-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 2.2rem;
+    }
+
+    .philosophy-card {
+      background: rgba(255, 255, 255, 0.72);
+      border: 1px solid rgba(197, 160, 89, 0.35);
+      padding: 2.8rem 2.2rem;
+      position: relative;
+      transition: transform var(--transition-med), box-shadow var(--transition-med);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+    }
+
+    .philosophy-card::before {
+      content: '';
+      position: absolute;
+      inset: 6px;
+      border: 1px solid rgba(28, 27, 25, 0.08);
+      pointer-events: none;
+    }
+
+    .philosophy-card:hover {
+      transform: translateY(-6px);
+      box-shadow: 0 15px 35px rgba(28, 27, 25, 0.08);
+    }
+
+    .kanji-symbol {
+      font-family: var(--font-brush);
+      font-size: 3.2rem;
+      color: var(--color-sumi);
+      margin-bottom: 0.4rem;
+      line-height: 1.2;
+    }
+
+    .kanji-reading {
+      font-size: 0.85rem;
+      color: var(--color-shu);
+      letter-spacing: 0.25em;
+      margin-bottom: 1.4rem;
+    }
+
+    .philosophy-desc {
+      font-size: 0.94rem;
+      color: var(--color-sumi-light);
+      text-align: justify;
+      line-height: 2.0;
+      margin-bottom: 1rem;
+    }
+
+    .philosophy-quote {
+      margin-top: auto;
+      padding-top: 1rem;
+      border-top: 1px dashed rgba(197, 160, 89, 0.4);
+      font-size: 0.84rem;
+      color: var(--color-sumi);
+      font-style: italic;
+      width: 100%;
+    }
+
+    /* ==========================================================================
+       Arts Gallery Section (六大芸術アーカイブ & フィルター)
+       ========================================================================== */
+    .filter-bar {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 0.8rem;
+      margin-bottom: 3.5rem;
+    }
+
+    .filter-btn {
+      background: transparent;
+      border: 1px solid rgba(28, 27, 25, 0.25);
+      color: var(--color-sumi);
+      font-family: var(--font-mincho);
+      font-size: 0.95rem;
+      padding: 0.6rem 1.5rem;
+      cursor: pointer;
+      letter-spacing: 0.15em;
+      transition: all 0.3s ease;
+    }
+
+    .filter-btn:hover,
+    .filter-btn.active {
+      background-color: var(--color-sumi);
+      color: var(--color-washi);
+      border-color: var(--color-sumi);
+    }
+
+    .arts-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+      gap: 2.5rem;
+    }
+
+    .art-card {
+      background: #FFFFFF;
+      border: 1px solid rgba(28, 27, 25, 0.1);
+      overflow: hidden;
+      cursor: pointer;
+      transition: transform var(--transition-med), box-shadow var(--transition-med);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .art-card.hidden {
+      display: none;
+    }
+
+    .art-card:hover {
+      transform: translateY(-8px);
+      box-shadow: 0 20px 40px rgba(28, 27, 25, 0.12);
+    }
+
+    .art-img-wrap {
+      position: relative;
+      width: 100%;
+      height: 250px;
+      overflow: hidden;
+      background-color: var(--color-sumi);
+    }
+
+    .art-img-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform 0.8s ease;
+    }
+
+    .art-card:hover .art-img-wrap img {
+      transform: scale(1.08);
+    }
+
+    .art-tag {
+      position: absolute;
+      top: 1rem;
+      right: 1rem;
+      background: rgba(28, 27, 25, 0.85);
+      color: var(--color-washi);
+      font-size: 0.78rem;
+      padding: 0.3rem 0.8rem;
+      letter-spacing: 0.15em;
+    }
+
+    .art-body {
+      padding: 2rem;
+      flex-grow: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .art-title {
+      font-size: 1.4rem;
+      font-weight: 600;
+      margin-bottom: 0.4rem;
+      letter-spacing: 0.12em;
+    }
+
+    .art-subtitle {
+      font-size: 0.82rem;
+      color: var(--color-shu);
+      letter-spacing: 0.15em;
+      margin-bottom: 1.1rem;
+    }
+
+    .art-excerpt {
+      font-size: 0.93rem;
+      color: var(--color-sumi-light);
+      line-height: 1.95;
+      text-align: justify;
+      margin-bottom: 1.6rem;
+    }
+
+    .art-more {
+      align-self: flex-end;
+      font-size: 0.88rem;
+      color: var(--color-sumi);
+      letter-spacing: 0.15em;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      border-bottom: 1px solid var(--color-kin);
+      padding-bottom: 2px;
+    }
+
+    /* ==========================================================================
+       Interactive Studio: Digital Calligraphy (書道体験キャンバス)
+       ========================================================================== */
+    .studio-section {
+      background-color: var(--color-washi-dark);
+      max-width: 100%;
+      padding: 6.5rem 2rem;
+      border-top: 1px solid rgba(197, 160, 89, 0.35);
+      border-bottom: 1px solid rgba(197, 160, 89, 0.35);
+    }
+
+    .studio-container {
+      max-width: 960px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .studio-desc {
+      text-align: justify;
+      max-width: 740px;
+      margin-bottom: 2.2rem;
+      color: var(--color-sumi-light);
+      font-size: 0.98rem;
+      line-height: 2.05;
+    }
+
+    .calligraphy-board-wrap {
+      position: relative;
+      width: 100%;
+      max-width: 740px;
+      background: #FCFBF7;
+      box-shadow: 0 12px 35px rgba(28, 27, 25, 0.12), inset 0 0 40px rgba(235, 229, 213, 0.6);
+      border: 8px solid #3A3228;
+      border-radius: 2px;
+      overflow: hidden;
+    }
+
+    /* 落款（赤い印章）風装飾 */
+    .board-hanko {
+      position: absolute;
+      bottom: 18px;
+      left: 22px;
+      border: 2px solid var(--color-shu);
+      color: var(--color-shu);
+      font-family: var(--font-brush);
+      padding: 4px 6px;
+      font-size: 0.85rem;
+      line-height: 1.1;
+      pointer-events: none;
+      opacity: 0.85;
+      user-select: none;
+    }
+
+    #shodo-canvas {
+      display: block;
+      width: 100%;
+      height: 400px;
+      cursor: crosshair;
+      touch-action: none;
+    }
+
+    .studio-controls {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+      gap: 1.2rem;
+      margin-top: 1.8rem;
+    }
+
+    .control-group {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      background: rgba(255, 255, 255, 0.7);
+      padding: 0.5rem 1rem;
+      border: 1px solid rgba(28, 27, 25, 0.15);
+    }
+
+    .control-label {
+      font-size: 0.85rem;
+      letter-spacing: 0.1em;
+    }
+
+    .ink-swatch {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      cursor: pointer;
+      transition: transform 0.2s;
+    }
+
+    .ink-swatch.active {
+      border-color: var(--color-kin);
+      transform: scale(1.2);
+    }
+
+    .brush-size-btn {
+      background: transparent;
+      border: 1px solid rgba(28, 27, 25, 0.2);
+      padding: 0.25rem 0.7rem;
+      font-family: var(--font-mincho);
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+
+    .brush-size-btn.active {
+      background: var(--color-sumi);
+      color: #FFF;
+    }
+
+    .action-btn {
+      background: var(--color-sumi);
+      color: var(--color-washi);
+      border: none;
+      padding: 0.65rem 1.5rem;
+      font-family: var(--font-mincho);
+      font-size: 0.9rem;
+      letter-spacing: 0.15em;
+      cursor: pointer;
+      transition: background 0.3s;
+      text-decoration: none;
+      display: inline-block;
+    }
+
+    .action-btn:hover {
+      background: var(--color-shu);
+    }
+
+    .action-btn.secondary {
+      background: transparent;
+      color: var(--color-sumi);
+      border: 1px solid var(--color-sumi);
+    }
+
+    .action-btn.secondary:hover {
+      background: var(--color-sumi);
+      color: var(--color-washi);
+    }
+
+    /* ==========================================================================
+       Seasonal Colors Section (日本の伝統色と季節の移ろい)
+       ========================================================================== */
+    .seasons-wrap {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 1.8rem;
+    }
+
+    .season-panel {
+      padding: 2.5rem 2rem;
+      color: #FFF;
+      position: relative;
+      overflow: hidden;
+      min-height: 310px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: transform 0.4s ease;
+    }
+
+    .season-panel:hover {
+      transform: translateY(-5px);
+    }
+
+    .season-panel h3 {
+      font-size: 1.55rem;
+      letter-spacing: 0.2em;
+      margin-bottom: 0.3rem;
+    }
+
+    .season-panel .color-name {
+      font-size: 0.85rem;
+      opacity: 0.88;
+      letter-spacing: 0.15em;
+      margin-bottom: 1.2rem;
+      display: block;
+    }
+
+    .season-panel p {
+      font-size: 0.92rem;
+      line-height: 1.95;
+      opacity: 0.96;
+      text-align: justify;
+    }
+
+    /* ==========================================================================
+       Yugendo Museum Shop Section (幽玄堂 — 特別頒布室・架空ショップ)
+       ========================================================================== */
+    .shop-notice-banner {
+      max-width: 880px;
+      margin: 0 auto 3.5rem;
+      padding: 1.4rem 2rem;
+      background: rgba(255, 255, 255, 0.85);
+      border: 1px solid var(--color-shu);
+      border-left: 5px solid var(--color-shu);
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+    }
+
+    .shop-notice-title {
+      font-weight: 700;
+      color: var(--color-shu);
+      font-size: 0.98rem;
+      letter-spacing: 0.15em;
+    }
+
+    .shop-notice-text {
+      font-size: 0.9rem;
+      color: var(--color-sumi-light);
+      line-height: 1.85;
+    }
+
+    .shop-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+      gap: 2.5rem;
+    }
+
+    .shop-card {
+      background: #FFFFFF;
+      border: 1px solid rgba(197, 160, 89, 0.45);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      transition: transform var(--transition-med), box-shadow var(--transition-med);
+      position: relative;
+    }
+
+    .shop-card:hover {
+      transform: translateY(-6px);
+      box-shadow: 0 18px 38px rgba(28, 27, 25, 0.1);
+    }
+
+    .shop-img-wrap {
+      position: relative;
+      height: 230px;
+      background: var(--color-sumi);
+      overflow: hidden;
+    }
+
+    .shop-img-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform 0.8s ease;
+    }
+
+    .shop-card:hover .shop-img-wrap img {
+      transform: scale(1.06);
+    }
+
+    .shop-status-badge {
+      position: absolute;
+      top: 1rem;
+      left: 1rem;
+      background: var(--color-shu);
+      color: #FFF;
+      font-size: 0.75rem;
+      padding: 0.25rem 0.75rem;
+      letter-spacing: 0.15em;
+    }
+
+    .shop-body {
+      padding: 1.8rem;
+      flex-grow: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .shop-item-title {
+      font-size: 1.25rem;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      margin-bottom: 0.3rem;
+    }
+
+    .shop-item-spec {
+      font-size: 0.8rem;
+      color: var(--color-sumi-light);
+      letter-spacing: 0.1em;
+      margin-bottom: 1rem;
+    }
+
+    .shop-item-desc {
+      font-size: 0.9rem;
+      color: var(--color-sumi-light);
+      line-height: 1.9;
+      text-align: justify;
+      margin-bottom: 1.4rem;
+    }
+
+    .shop-price-box {
+      background: var(--color-washi);
+      border: 1px dashed rgba(197, 160, 89, 0.6);
+      padding: 1rem 1.2rem;
+      margin-bottom: 1.2rem;
+    }
+
+    .shop-market-ref {
+      font-size: 0.78rem;
+      color: var(--color-sumi-light);
+      text-decoration: line-through;
+      display: block;
+      margin-bottom: 0.2rem;
+    }
+
+    .shop-absurd-price {
+      font-size: 1.35rem;
+      font-weight: 700;
+      color: var(--color-shu);
+      letter-spacing: 0.06em;
+      display: block;
+      line-height: 1.35;
+    }
+
+    .shop-price-note {
+      font-size: 0.75rem;
+      color: var(--color-sumi-light);
+      display: block;
+      margin-top: 0.25rem;
+    }
+
+    .shop-card-actions {
+      display: flex;
+      gap: 0.7rem;
+    }
+
+    .shop-btn-estimate {
+      flex: 1;
+      background: var(--color-sumi);
+      color: var(--color-washi);
+      border: none;
+      padding: 0.7rem 1rem;
+      font-family: var(--font-mincho);
+      font-size: 0.85rem;
+      letter-spacing: 0.12em;
+      cursor: pointer;
+      transition: background 0.3s;
+    }
+
+    .shop-btn-estimate:hover {
+      background: var(--color-kin);
+      color: var(--color-sumi);
+    }
+
+    .shop-btn-disabled {
+      background: #E5E0D5;
+      color: #888278;
+      border: 1px solid #CFC8B8;
+      padding: 0.7rem 0.9rem;
+      font-family: var(--font-mincho);
+      font-size: 0.82rem;
+      letter-spacing: 0.1em;
+      cursor: not-allowed;
+    }
+
+    /* 閲覧専用・参考価格試算目録パネル */
+    .ledger-panel {
+      margin-top: 3.5rem;
+      background: rgba(255, 255, 255, 0.92);
+      border: 1px solid var(--color-kin);
+      padding: 2.5rem;
+    }
+
+    .ledger-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 1rem;
+      border-bottom: 1px solid rgba(28, 27, 25, 0.15);
+      padding-bottom: 1rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .ledger-header h3 {
+      font-size: 1.3rem;
+      letter-spacing: 0.15em;
+    }
+
+    .ledger-list {
+      list-style: none;
+      margin-bottom: 1.5rem;
+    }
+
+    .ledger-list li {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.8rem;
+      padding: 0.85rem 0;
+      border-bottom: 1px dashed rgba(28, 27, 25, 0.12);
+      font-size: 0.95rem;
+    }
+
+    .ledger-remove-btn {
+      background: transparent;
+      border: 1px solid rgba(28, 27, 25, 0.25);
+      color: var(--color-sumi-light);
+      font-family: var(--font-mincho);
+      font-size: 0.78rem;
+      padding: 0.2rem 0.6rem;
+      cursor: pointer;
+    }
+
+    .ledger-remove-btn:hover {
+      border-color: var(--color-shu);
+      color: var(--color-shu);
+    }
+
+    .ledger-summary {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 1.5rem;
+      background: var(--color-washi);
+      padding: 1.5rem;
+    }
+
+    .ledger-total-label {
+      font-size: 0.9rem;
+      color: var(--color-sumi-light);
+      display: block;
+    }
+
+    .ledger-total-amount {
+      font-size: 1.65rem;
+      font-weight: 700;
+      color: var(--color-shu);
+      letter-spacing: 0.08em;
+    }
+
+    .ledger-checkout-btn {
+      background: #9E988E;
+      color: #FFF;
+      border: none;
+      padding: 0.85rem 1.8rem;
+      font-family: var(--font-mincho);
+      font-size: 0.92rem;
+      letter-spacing: 0.15em;
+      cursor: not-allowed;
+    }
+
+    /* ==========================================================================
+       Modal (詳細解説モーダル)
+       ========================================================================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(28, 27, 25, 0.8);
+      backdrop-filter: blur(4px);
+      z-index: 1000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.35s ease;
+    }
+
+    .modal-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .modal-content {
+      background: var(--color-washi);
+      max-width: 880px;
+      width: 100%;
+      max-height: 90vh;
+      overflow-y: auto;
+      border: 1px solid var(--color-kin);
+      position: relative;
+      transform: translateY(20px);
+      transition: transform 0.35s ease;
+    }
+
+    .modal-backdrop.open .modal-content {
+      transform: translateY(0);
+    }
+
+    .modal-close {
+      position: absolute;
+      top: 1rem;
+      right: 1rem;
+      width: 42px;
+      height: 42px;
+      background: rgba(28, 27, 25, 0.85);
+      color: #FFF;
+      border: none;
+      font-size: 1.5rem;
+      cursor: pointer;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.3s;
+    }
+
+    .modal-close:hover {
+      background: var(--color-shu);
+    }
+
+    .modal-hero {
+      width: 100%;
+      height: 320px;
+      object-fit: cover;
+    }
+
+    .modal-body {
+      padding: 2.8rem;
+    }
+
+    .modal-category {
+      color: var(--color-shu);
+      font-size: 0.85rem;
+      letter-spacing: 0.2em;
+      display: block;
+      margin-bottom: 0.4rem;
+    }
+
+    .modal-title {
+      font-size: 1.95rem;
+      margin-bottom: 1.5rem;
+      letter-spacing: 0.15em;
+    }
+
+    .modal-section-block {
+      margin-bottom: 1.8rem;
+    }
+
+    .modal-section-block h4 {
+      font-size: 1.05rem;
+      color: var(--color-sumi);
+      border-bottom: 1px solid rgba(197, 160, 89, 0.45);
+      padding-bottom: 0.4rem;
+      margin-bottom: 0.9rem;
+      letter-spacing: 0.12em;
+    }
+
+    .modal-text {
+      font-size: 0.98rem;
+      color: var(--color-sumi);
+      margin-bottom: 1.2rem;
+      line-height: 2.1;
+      text-align: justify;
+    }
+
+    .modal-highlights {
+      background: rgba(255, 255, 255, 0.78);
+      border-left: 3px solid var(--color-kin);
+      padding: 1.4rem 1.8rem;
+    }
+
+    .modal-highlights h4 {
+      font-size: 1rem;
+      margin-bottom: 0.8rem;
+      color: var(--color-sumi);
+      letter-spacing: 0.12em;
+    }
+
+    .modal-highlights ul {
+      padding-left: 1.3rem;
+      font-size: 0.94rem;
+      color: var(--color-sumi-light);
+      line-height: 1.95;
+    }
+
+    .modal-highlights li {
+      margin-bottom: 0.6rem;
+    }
+
+    /* カスタムメッセージトースト（alertの代替） */
+    .toast {
+      position: fixed;
+      bottom: 2rem;
+      right: 2rem;
+      background: var(--color-sumi);
+      color: var(--color-washi);
+      padding: 0.9rem 1.6rem;
+      border-left: 4px solid var(--color-kin);
+      font-size: 0.9rem;
+      letter-spacing: 0.1em;
+      z-index: 2000;
+      opacity: 0;
+      transform: translateY(15px);
+      pointer-events: none;
+      transition: all 0.3s ease;
+      max-width: 90vw;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* ==========================================================================
+       Footer
+       ========================================================================== */
+    footer {
+      position: relative;
+      z-index: 2;
+      background: var(--color-sumi);
+      color: var(--color-washi);
+      text-align: center;
+      padding: 4.5rem 2rem;
+    }
+
+    .footer-logo {
+      font-family: var(--font-brush);
+      font-size: 2rem;
+      letter-spacing: 0.3em;
+      margin-bottom: 1.2rem;
+      color: var(--color-kin);
+    }
+
+    .footer-note {
+      max-width: 680px;
+      margin: 0 auto;
+      font-size: 0.88rem;
+      line-height: 2;
+      opacity: 0.82;
+      letter-spacing: 0.12em;
+    }
+
+    /* ==========================================================================
+       Responsive Design (モバイル・タブレット対応)
+       ========================================================================== */
+    @media (max-width: 1060px) {
+      header {
+        flex-wrap: wrap;
+        padding: 0.9rem 1.2rem;
+        gap: 0.8rem;
+      }
+      header.scrolled {
+        padding: 0.75rem 1.2rem;
+      }
+      .header-right {
+        width: 100%;
+        justify-content: space-between;
+        gap: 0.8rem;
+      }
+      nav ul {
+        gap: 0.75rem;
+      }
+      nav a {
+        font-size: 0.8rem;
+        letter-spacing: 0.04em;
+      }
+      #site-search-input {
+        width: 120px;
+        font-size: 0.82rem;
+      }
+      .search-status-bar {
+        top: 96px;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .hero-content {
+        gap: 1.2rem;
+        padding: 1rem;
+      }
+      .hero-main-copy {
+        height: 48vh;
+        letter-spacing: 0.2em;
+      }
+      .hero-sub-copy {
+        height: 46vh;
+        letter-spacing: 0.12em;
+        padding-top: 1rem;
+      }
+      section {
+        padding: 4.5rem 1.2rem;
+      }
+      .prologue-box {
+        padding: 2.5rem 1.5rem;
+      }
+      .arts-grid,
+      .shop-grid {
+        grid-template-columns: 1fr;
+      }
+      #shodo-canvas {
+        height: 300px;
+      }
+      .modal-body {
+        padding: 1.6rem;
+      }
+      .ledger-panel {
+        padding: 1.5rem;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 背景パーティクル用Canvas -->
+  <canvas id="ambient-canvas"></canvas>
+
+  <!-- ヘッダー -->
+  <header id="site-header">
+    <a href="#" class="brand">
+      <span class="brand-hanko">幽玄</span>
+      <span class="brand-title">日本芸術録</span>
+    </a>
+    <div class="header-right">
+      <nav>
+        <ul>
+          <li><a href="#prologue">序章</a></li>
+          <li><a href="#philosophy">美意識</a></li>
+          <li><a href="#gallery">伝統芸術</a></li>
+          <li><a href="#studio">書道体験</a></li>
+          <li><a href="#seasons">四季彩</a></li>
+          <li><a href="#shop">頒布室</a></li>
+        </ul>
+      </nav>
+      <!-- サイト内検索フォーム -->
+      <div class="site-search-wrap" role="search">
+        <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <circle cx="11" cy="11" r="8"></circle>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+        <input type="search" id="site-search-input" placeholder="サイト内検索（例：北斎、茶碗）" aria-label="サイト内検索">
+        <button type="button" id="site-search-clear" title="検索をクリア" aria-label="検索をクリア">&times;</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 検索結果ステータスバー -->
+  <div class="search-status-bar" id="search-status-bar" role="status" aria-live="polite">
+    <span class="search-status-count" id="search-status-text"></span>
+    <button type="button" class="search-reset-link" id="search-reset-btn">検索を解除してすべて表示</button>
+  </div>
+
+  <!-- 特別検索ヒットパネル（「淫夢の神」検索時に出現） -->
+  <div class="secret-archive-panel" id="secret-archive-panel">
+    <span class="secret-badge">禁書目録・極秘伝承</span>
+    <h2 class="secret-title">淫夢の神 — ネットの頂点に座す伝説</h2>
+    <p class="secret-desc">
+      古のアーカイブの深淵より、禁断のキーワード「淫夢の神」が呼び覚まされました。下の映像記録（YouTube）より、その全貌へ直接アクセスできます。
+    </p>
+    <div class="secret-video-wrap">
+      <a href="https://www.youtube.com/watch?v=XWis3CSu2TA" target="_blank" rel="noopener noreferrer" style="position: relative; display: inline-block; width: 100%; max-width: 560px; text-decoration: none;">
+        <img src="https://img.youtube.com/vi/XWis3CSu2TA/hqdefault.jpg" alt="YouTube video preview" style="width: 100%; height: auto; border-radius: 12px; display: block;">
+        <svg viewBox="0 0 68 48" aria-hidden="true" style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 68px; height: 48px; pointer-events: none;">
+          <path d="M66.52,7.74c-0.78-2.93-2.49-5.41-5.42-6.19C55.79,0.13,34,0,34,0S12.21,0.13,6.9,1.55 c-2.93,0.78-4.64,3.26-5.42,6.19C0.06,13.05,0,24,0,24s0.06,10.95,1.48,16.26c0.78,2.93,2.49,5.41,5.42,6.19 C12.21,47.87,34,48,34,48s21.79-0.13,27.1-1.55c2.93-0.78,4.64-3.26,5.42-6.19C67.94,34.95,68,24,68,24S67.94,13.05,66.52,7.74z" fill="#f00" fill-opacity="0.8"></path>
+          <path d="M 45,24 27,14 27,34" fill="#fff"></path>
+        </svg>
+      </a>
+    </div>
+    <div class="secret-actions">
+      <a href="https://www.youtube.com/watch?v=XWis3CSu2TA" target="_blank" rel="noopener noreferrer" class="action-btn">YouTubeで映像を開く &rarr;</a>
+      <button type="button" class="action-btn secondary" id="secret-reset-btn">通常のアーカイブへ戻る</button>
+    </div>
+  </div>
+
+  <!-- 特別検索ヒットパネル（「スーパー」検索時に出現） -->
+  <div class="secret-archive-panel" id="super-archive-panel">
+    <span class="secret-badge">記号秘録・特設項目</span>
+    <h2 class="secret-title">スーパー — チルダ（~）の系譜</h2>
+    <p class="secret-desc">
+      特別なキーワード「スーパー」が検出されました。発音区別符号および波線記号として知られる「チルダ（Tilde）」の解説ページ（Wikipedia）へ直接移動できます。
+    </p>
+    <div class="secret-symbol-card">
+      <div class="secret-symbol-char">~ / ～</div>
+      <div class="secret-symbol-caption">ダイアクリティカルマーク・波線符号（U+007E / U+FF5E）</div>
+    </div>
+    <div class="secret-actions">
+      <a href="https://ja.wikipedia.org/wiki/%E3%83%81%E3%83%AB%E3%83%80" target="_blank" rel="noopener noreferrer" class="action-btn">Wikipedia「チルダ」を開く &rarr;</a>
+      <button type="button" class="action-btn secondary" id="super-reset-btn">通常のアーカイブへ戻る</button>
+    </div>
+  </div>
+
+  <!-- ヒーローセクション -->
+  <div class="hero">
+    <div class="hero-bg">
+      <img src="https://images.unsplash.com/photo-1740982880907-8283141e8db6?fm=jpg&q=60&w=3000&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D" alt="日本庭園と伝統建築の風景">
+      <div class="hero-overlay"></div>
+    </div>
+    <div class="hero-content">
+      <h1 class="hero-main-copy tategaki">静寂に宿る、<br>千年の美意識。</h1>
+      <p class="hero-sub-copy tategaki">
+        余白が語り、影が彩る。<br>
+        自然と共生し、移ろいを愛でる<br>
+        日本伝統芸術の粋を巡る旅。
+      </p>
+    </div>
+    <div class="scroll-indicator">
+      <span>散策する</span>
+      <div class="scroll-line"></div>
+    </div>
+  </div>
+
+  <!-- 検索結果が0件の場合の案内 -->
+  <div class="no-search-results" id="no-search-results">
+    <p id="no-search-msg">一致する記述が見つかりませんでした。</p>
+    <button type="button" class="action-btn secondary" id="no-search-reset-btn">すべての記事を表示する</button>
+  </div>
+
+  <!-- 序章セクション -->
+  <section id="prologue" class="reveal searchable-section">
+    <div class="prologue-box searchable-item">
+      <h2 class="prologue-heading">序章 — 移ろいゆくものへの眼差し</h2>
+      <div class="prologue-paragraphs">
+        <p>
+          四方を海に囲まれ、峻険な山々と豊かな森林に抱かれた日本列島では、春は桜がほころび、夏は深緑が茂り、秋は山々が錦に染まり、冬は白雪がすべてを静寂へと包み込みます。このように鮮やかに巡る四季の風景の中で、古来の人々は自然を人間が征服すべき対象ではなく、畏敬をもって寄り添い、共に生きる大いなる存在として捉えてきました。
+        </p>
+        <p>
+          日本の伝統芸術を紐解くとき、そこには西洋の古典芸術に見られるような「永遠不変の完全性」や「左右対称の構築美」とは異なる、独自の美意識が流れていることに気づきます。それは、時とともに古びて苔むす石灯籠の佇まいや、わずかに歪んだ楽茶碗の口縁、あるいは障子越しに差し込む淡い光の陰翳など、不完全さや儚さの中にこそ深い精神性を見出す心です。
+        </p>
+        <p>
+          また、日本の芸術は「引き算の美学」とも呼ばれます。水墨画における広大な余白、能楽における静寂の「間」、枯山水の白砂が描く水の流れ——これらはすべて、あえて語らず、描かないことで、観る者自身の想像力と感性を呼び覚ますための余地なのです。本アーカイブでは、千年の時を超えて受け継継がれてきた日本の美意識と、その結晶である六つの伝統芸術の深淵をご案内いたします。
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 美意識セクション -->
+  <section id="philosophy" class="reveal searchable-section">
+    <div class="section-header">
+      <span class="section-en">AESTHETICS OF JAPAN</span>
+      <h2 class="section-title">日本芸術を貫く四つの美意識</h2>
+      <p class="section-lead">
+        絵画、建築、茶道、庭園、工芸——領域は異なれど、日本の伝統芸術の根底には共通する美の哲学が息づいています。言葉を超えた感覚の領域を大切にする四つの概念をご紹介します。
+      </p>
+    </div>
+    <div class="philosophy-grid">
+      <div class="philosophy-card searchable-item">
+        <div class="kanji-symbol">侘寂</div>
+        <div class="kanji-reading">WABI-SABI</div>
+        <p class="philosophy-desc">
+          「侘び」とは質素で静かな境地を、「寂び」とは古びて趣が深まる様子を指します。華美な装飾や人工的な完璧さを削ぎ落とし、経年変化や不均整、無常の中にこそ真の豊かさと心の安らぎを見出す、茶の湯や陶芸の根幹をなす美意識です。
+        </p>
+        <div class="philosophy-quote">「花をのみ待つらむ人に山里の雪間の草の春を見せばや」— 藤原家隆</div>
+      </div>
+      <div class="philosophy-card searchable-item">
+        <div class="kanji-symbol">幽玄</div>
+        <div class="kanji-reading">YUGEN</div>
+        <p class="philosophy-desc">
+          言葉や形として表に現れたものの奥に、計り知れない深みや気品、余情を感じ取る美意識です。薄霧の向こうに霞む山々や、月明かりに照らされた夜の情景のように、すべてを露わにせず隠すことで、観る者の内面に無限の宇宙を広げます。
+        </p>
+        <div class="philosophy-quote">「秘すれば花なり、秘せずは花なるべからず」— 世阿弥『風姿花伝』</div>
+      </div>
+      <div class="philosophy-card searchable-item">
+        <div class="kanji-symbol">余白</div>
+        <div class="kanji-reading">YOHAKU / MA</div>
+        <p class="philosophy-desc">
+          描かれない空間や、音と音の間に訪れる静寂の「間（ま）」に積極的な意味を持たせる表現技法です。障壁画の金雲や水墨画の白紙は、単なる空白ではなく、霧や水面、あるいは時間の流れそのものを観る者の心中に立ち上がらせます。
+        </p>
+        <div class="philosophy-quote">「描かざる処にこそ、無限の景色が宿る」— 水墨画の理</div>
+      </div>
+      <div class="philosophy-card searchable-item">
+        <div class="kanji-symbol">自然</div>
+        <div class="kanji-reading">SHIZEN</div>
+        <p class="philosophy-desc">
+          自然の理（ことわり）に逆らわず、その一部として調和する姿勢です。遠くの山々を庭の背景として取り込む「借景」や、木の木目や節をそのまま活かす建築、季節を先取りして草花を纏う染織など、自然への深い畏敬と共生の知恵が息づいています。
+        </p>
+        <div class="philosophy-quote">「松の事は松に習へ、竹の事は竹に習へ」— 松尾芭蕉</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 伝統芸術ギャラリーセクション -->
+  <section id="gallery" class="reveal searchable-section">
+    <div class="section-header">
+      <span class="section-en">TRADITIONAL ARTS ARCHIVE</span>
+      <h2 class="section-title">技と心が織りなす六大芸術</h2>
+      <p class="section-lead">
+        職人の緻密な手仕事と、時代を超えて磨き上げられた精神性が結晶した六つの芸術領域です。各カードを選択すると、歴史的背景や代表作、鑑賞の極意を詳しくご覧いただけます。
+      </p>
+    </div>
+
+    <!-- カテゴリーフィルター -->
+    <div class="filter-bar" role="tablist">
+      <button class="filter-btn active" data-filter="all">すべて</button>
+      <button class="filter-btn" data-filter="painting">絵画・書</button>
+      <button class="filter-btn" data-filter="space">空間・建築</button>
+      <button class="filter-btn" data-filter="craft">道・工芸</button>
+    </div>
+
+    <!-- カードグリッド -->
+    <div class="arts-grid" id="arts-grid">
+      <!-- JavaScriptで動的にカードを生成 -->
+    </div>
+  </section>
+
+  <!-- インタラクティブ書道スタジオ -->
+  <div class="studio-section" id="studio">
+    <div class="studio-container reveal">
+      <div class="section-header" style="margin-bottom: 1.8rem;">
+        <span class="section-en">INTERACTIVE EXPERIENCE</span>
+        <h2 class="section-title">デジタル書道体験「一筆入魂」</h2>
+      </div>
+      <p class="studio-desc">
+        書道は一度紙に墨を落とせば修正がきかない「一発勝負の時間芸術」です。筆を運ぶ速度や呼吸、紙面との対話がそのまま線の表情となって刻まれます。下の和紙にマウスや指先で自由に筆を走らせてみてください。運筆の速度に応じて線の太さが変化し、止め・跳ね・払いの味わいを体感いただけます。
+      </p>
+
+      <div class="calligraphy-board-wrap">
+        <canvas id="shodo-canvas"></canvas>
+        <div class="board-hanko">幽玄<br>之印</div>
+      </div>
+
+      <div class="studio-controls">
+        <div class="control-group">
+          <span class="control-label">墨色：</span>
+          <button class="ink-swatch active" style="background: #1C1B19;" data-color="#1C1B19" title="濃墨"></button>
+          <button class="ink-swatch" style="background: #55534E;" data-color="#55534E" title="淡墨"></button>
+          <button class="ink-swatch" style="background: #B8332A;" data-color="#B8332A" title="朱墨"></button>
+          <button class="ink-swatch" style="background: #1E364D;" data-color="#1E364D" title="藍墨"></button>
+        </div>
+
+        <div class="control-group">
+          <span class="control-label">筆致：</span>
+          <button class="brush-size-btn" data-size="6">細筆</button>
+          <button class="brush-size-btn active" data-size="14">中筆</button>
+          <button class="brush-size-btn" data-size="24">太筆</button>
+        </div>
+
+        <button class="action-btn secondary" id="clear-canvas-btn">白紙に戻す</button>
+        <button class="action-btn" id="save-canvas-btn">作品を保存</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 日本の伝統色と四季 -->
+  <section id="seasons" class="reveal searchable-section">
+    <div class="section-header">
+      <span class="section-en">COLORS OF THE FOUR SEASONS</span>
+      <h2 class="section-title">四季を映す日本の伝統色</h2>
+      <p class="section-lead">
+        日本には千種類を超える伝統色が存在し、その多くに植物や動物、自然現象に由来する詩的な名前が付けられています。繊細な色彩の移ろいに対する日本人の豊かな感性を、四季を代表する四色で紐解きます。
+      </p>
+    </div>
+    <div class="seasons-wrap">
+      <div class="season-panel searchable-item" style="background: linear-gradient(135deg, #D98A9C, #B65E73);">
+        <div>
+          <h3>春 — 桜鼠</h3>
+          <span class="color-name">SAKURANEZU</span>
+        </div>
+        <p>
+          淡い桜色にほのかな灰色を含ませた江戸の粋な伝統色です。江戸時代、幕府の奢侈禁止令のもとで町人たちは派手な色を控え、茶色や鼠色の中にわずかな彩りを忍ばせる「四十八茶百鼠」の文化を花開かせました。満開の華やぎとともに、散り際の儚さと静かな余韻を映し出します。
+        </p>
+      </div>
+      <div class="season-panel searchable-item" style="background: linear-gradient(135deg, #2B4C65, #182C3C);">
+        <div>
+          <h3>夏 — 勝色</h3>
+          <span class="color-name">KACHIIRO</span>
+        </div>
+        <p>
+          藍染の極みともいえる、深く染め上げた黒に近い濃紺です。もともとは藍の葉を臼で搗（か）って染めたことから「搗色」と呼ばれましたが、鎌倉時代以降「勝利に通じる色」として武士たちの鎧下や陣羽織に好んで用いられました。夏の夜空や深い淵の涼やかさを湛えた凛とした色調です。
+        </p>
+      </div>
+      <div class="season-panel searchable-item" style="background: linear-gradient(135deg, #B8332A, #821E17);">
+        <div>
+          <h3>秋 — 茜色</h3>
+          <span class="color-name">AKANEIRO</span>
+        </div>
+        <p>
+          アカネ科の多年草の根を煎じて染め出す、深みのある温かな赤色です。『万葉集』の時代から「あかねさす」という枕詞で太陽や昼を象徴する言葉として詠まれ、夕暮れに染まる秋の空や燃えるような紅葉の情景とともに、日本人の情熱と哀愁を彩ってきました。
+        </p>
+      </div>
+      <div class="season-panel searchable-item" style="background: linear-gradient(135deg, #6E777C, #43494D);">
+        <div>
+          <h3>冬 — 銀鼠</h3>
+          <span class="color-name">GINNEZU</span>
+        </div>
+        <p>
+          雪化粧の静寂や、水墨画における墨の繊細な濃淡を思わせる洗練された明るい灰色です。単なる無彩色ではなく、光の当たり方によって銀のような上品な艶を帯びることからこの名が付きました。光と影の微妙な階調を尊ぶ、日本の陰翳美学を象徴する色彩です。
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 幽玄堂 — 特別頒布室（実際には買えない架空ショップ・手が出しづらい強気価格） -->
+  <section id="shop" class="reveal searchable-section">
+    <div class="section-header">
+      <span class="section-en">YUGENDO MUSEUM SHOP — EXHIBITION ONLY</span>
+      <h2 class="section-title">幽玄堂 — 特別頒布室</h2>
+      <p class="section-lead">
+        熟練の職人による伝統工芸の写し・再現品を展示する特別頒布室です。一般的な実用品の市場相場とは一線を画す、極めて強気な参考頒布価格（70万円台〜180万円台）を掲げております。
+      </p>
+    </div>
+
+    <div class="shop-notice-banner">
+      <span class="shop-notice-title">【重要なお知らせ：本ショップの商品は実際にはご購入いただけません】</span>
+      <p class="shop-notice-text">
+        当「幽玄堂 — 特別頒布室」はデジタルアーカイブ上の仮想展示室です。表示されている価格は、一般的な現代工芸品の市場価格を大きく上回る「手が出しづらい強気な参考設定額」であり、実際の決済・販売・配送は一切行っておりません。下の「試算目録へ加える」から参考合計金額のシミュレーションのみお楽しみいただけます。
+      </p>
+    </div>
+
+    <div class="shop-grid" id="shop-grid">
+      <!-- JavaScriptでショップアイテムを描画 -->
+    </div>
+
+    <!-- 閲覧専用・参考価格試算目録パネル -->
+    <div class="ledger-panel" id="ledger-panel">
+      <div class="ledger-header">
+        <h3>参考頒布価格 試算目録（閲覧専用・決済不可）</h3>
+        <button type="button" class="action-btn secondary" id="clear-ledger-btn" style="padding: 0.4rem 1rem; font-size: 0.82rem;">目録を空にする</button>
+      </div>
+      <ul class="ledger-list" id="ledger-list">
+        <li style="color: var(--color-sumi-light); justify-content: center;">現在、試算目録に選ばれている作品はありません。上の「試算目録へ加える」から選択できます。</li>
+      </ul>
+      <div class="ledger-summary">
+        <div>
+          <span class="ledger-total-label">選択作品の参考頒布総額（税込・非売品）：</span>
+          <span class="ledger-total-amount" id="ledger-total-amount">0 円</span>
+        </div>
+        <button type="button" class="ledger-checkout-btn" id="ledger-checkout-btn" title="展示専用のため購入手続きはできません">購入手続き不可（展示専用）</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 詳細モーダル -->
+  <div class="modal-backdrop" id="art-modal" role="dialog" aria-modal="true">
+    <div class="modal-content">
+      <button class="modal-close" id="modal-close" aria-label="閉じる">&times;</button>
+      <img src="" alt="" class="modal-hero" id="modal-img">
+      <div class="modal-body">
+        <span class="modal-category" id="modal-cat"></span>
+        <h3 class="modal-title" id="modal-title"></h3>
+        
+        <div class="modal-section-block">
+          <h4>歴史と背景</h4>
+          <p class="modal-text" id="modal-desc"></p>
+        </div>
+
+        <div class="modal-section-block">
+          <h4>代表作と美の系譜</h4>
+          <p class="modal-text" id="modal-lineage"></p>
+        </div>
+
+        <div class="modal-highlights">
+          <h4>鑑賞の極意・見どころ</h4>
+          <ul id="modal-list"></ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 通知トースト -->
+  <div class="toast" id="toast"></div>
+
+  <!-- フッター -->
+  <footer>
+    <div class="footer-logo">幽玄 — 日本芸術録</div>
+    <p class="footer-note">
+      自然と調和し、余白と陰翳の中に無限の物語を見出す日本の伝統芸術。<br>
+      千年の時を超えて受け継がれる美意識と職人技の記録が、日々の暮らしに静かな豊かさをもたらすことを願って。
+    </p>
+  </footer>
+
+  <!-- ==========================================================================
+       JavaScript: Data, Shop, Search Engine, Animations, Calligraphy & Modal Logic
+       ========================================================================== -->
+  <script>
+    // 1. 伝統芸術データセット（詳細な解説文を収録）
+    const artsData = [
+      {
+        id: 'ukiyoe',
+        category: 'painting',
+        categoryLabel: '絵画・版画',
+        title: '浮世絵',
+        subtitle: 'UKIYO-E — 江戸の粋と大胆な構図',
+        image: 'https://images.unsplash.com/photo-1784015840304-ed5b010ba6dd?fm=jpg&q=60&w=3000&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1yZWxhdGVkfDE0fHx8ZW58MHx8fHx8',
+        excerpt: '絵師・彫師・摺師の三位一体の職人技が生み出した木版画芸術。大胆な遠近法と鮮烈な色彩は、19世紀後半のヨーロッパにおいてジャポニスムの旋風を巻き起こし、印象派の画家たちに多大な影響を与えました。',
+        fullDesc: '江戸時代（17世紀〜19世紀）に町人文化の華として発展した木版画および肉筆画の総称です。「浮世」とはもともと仏教用語で辛い現世を指しましたが、江戸時代には「移りゆく現代を粋に楽しむ」という意味に転じました。版元のプロデュースのもと、絵師が下絵を描き、彫師が山桜の板木に髪の毛よりも細い線を彫り込み、摺師が和紙の湿り具合を見極めながら多色摺りを重ねるという高度な分業体制によって、芸術性と大衆性を兼ね備えた傑作が数多く生み出されました。',
+        lineage: '初期の墨摺絵から鈴木春信による多色摺り「錦絵」の誕生を経て、喜多川歌麿の繊細な美人画、東洲斎写楽の躍動的な役者絵へと発展しました。幕末には葛飾北斎『冨嶽三十六景』や歌川広重『東海道五十三次』が名所絵の黄金期を築き、その大胆な画面構成はゴッホやモネ、ドガといった西洋近代絵画の巨匠たちを魅了しました。',
+        highlights: [
+          '絵師・彫師・摺師による三位一体の分業と、1ミリ以下の狂いも許さない「見当合わせ」の技術',
+          '手前のモチーフを極端に大きく配置し、背景を遠くに配する「近像型」の斬新なトリミング構図',
+          '和紙の繊維に深く染み込む天然顔料や「ベロ藍」の鮮烈な発色と、繊細な「ぼかし摺り」の階調'
+        ]
+      },
+      {
+        id: 'chado',
+        category: 'craft',
+        categoryLabel: '総合芸術・道',
+        title: '茶道',
+        subtitle: 'CHADO — 一期一会の精神空間',
+        image: 'https://images.unsplash.com/photo-1572233052800-1394192b5404?fm=jpg&q=60&w=3000&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D',
+        excerpt: '一碗の茶を点てる静謐な所作の中に、建築・庭園・陶芸・書画・漆芸・懐石のすべてが凝縮された日本独自の総合芸術です。日常の喧騒を離れた空間で、主客が心を交わす一期一会の時間を創出します。',
+        fullDesc: '鎌倉時代に禅宗とともに中国から伝わった喫茶の習慣は、室町時代の東山文化を経て、16世紀に千利休によって「わび茶」として大成されました。当時の権力者たちが豪華絢爛な唐物（中国製茶器）を競って蒐集したのに対し、利休は草庵風の小さな茶室（わずか二畳の「待庵」など）と、素朴な竹の花入や黒楽茶碗に究極の美を見出しました。茶道は単なる作法ではなく、人生における一度きりの出会いを大切にする「一期一会」と「和敬清寂」の哲学を体現する実践の場です。',
+        lineage: '村田珠光が「心の文」で和漢の調和を説き、武野紹鷗が侘びの精神を深め、千利休がその美学を完成させました。利休の精神は表千家・裏千家・武者小路千家の三千家をはじめとする諸流派へと受け継がれ、現代に至るまで日本の礼法や工芸、建築デザインに計り知れない影響を与え続けています。',
+        highlights: [
+          '露地（茶庭）を歩き、小さな「にじり口」をくぐることで身分や俗世を離れる空間演出の妙',
+          '床の間に掛けられた禅語の掛軸と、野の花を一輪活けた茶花に込められた季節のメッセージ',
+          '無駄を極限まで削ぎ落とした洗練された点前（てまえ）の所作と、湯の沸く「松風」の音への耳澄まし'
+        ]
+      },
+      {
+        id: 'garden',
+        category: 'space',
+        categoryLabel: '空間・造園',
+        title: '日本庭園',
+        subtitle: 'JAPANESE GARDEN — 縮景された宇宙',
+        image: 'https://images.unsplash.com/photo-1786551282761-21192624460e?fm=jpg&q=60&w=3000&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D',
+        excerpt: '水を一滴も使わずに白砂と石組みだけで大海や深山を表現する枯山水など、自然の理（ことわり）を限られた空間に凝縮した静謐な空間芸術。四季や光の移ろいとともに刻々と表情を変えます。',
+        fullDesc: '日本庭園は、自然の風景を幾何学的に整える西洋庭園とは対照的に、自然の本質を抽象化して限られた敷地に表現する「縮景（しゅっけい）」の芸術です。平安時代の貴族が舟を浮かべて遊んだ「池泉回遊式庭園」から、鎌倉・室町時代の禅宗寺院で発展した「枯山水（かれさんすい）」、そして茶の湯とともに洗練された「露地」へと多様な様式が生まれました。白砂に引かれた砂紋（さもん）は水の流れや雲海を表し、観る者の心を静かな内省へと導きます。',
+        lineage: '現存最古の作庭書『作庭記』に記された「石を立てん事（自然の摂理に従う石組み）」の思想は、夢窓疎石が作庭した西芳寺（苔寺）や天龍寺、さらに龍安寺の石庭や大徳寺大仙院へと受け継がれました。江戸時代には桂離宮に代表される、歩くごとに景色が移り変わる回遊式庭園の傑作が完成しました。',
+        highlights: [
+          'どの角度から眺めても15個の石すべてが一度に見えないよう計算された龍安寺石庭の空間構成',
+          '庭園の背景に遠くの山々や森林を取り込み、人工と自然の境界を溶かす「借景（しゃっけい）」の技法',
+          '書院の柱や鴨居を額縁に見立て、室内から一枚の絵画のように庭園を切り取る「額縁庭園」の視点'
+        ]
+      },
+      {
+        id: 'shodo',
+        category: 'painting',
+        categoryLabel: '書・墨象',
+        title: '書道',
+        subtitle: 'SHODO — 呼吸と気迫の軌跡',
+        image: 'https://images.unsplash.com/photo-1704859997121-abfda972b66c?fm=jpg&q=60&w=3000&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D',
+        excerpt: 'やり直しのきかない一筆の軌跡に、書き手の精神状態や呼吸、リズムが刻まれる時間芸術としての文字表現。墨の濃淡と和紙の余白が織りなす視覚的音楽を生み出します。',
+        fullDesc: '中国から伝来した漢字の書法を礎としながら、平安時代に入ると日本語の音韻を流麗に書き表す独自の「仮名（かな）」が誕生し、日本書道は飛躍的な発展を遂げました。書道は単なる文字の伝達手段ではなく、筆・墨・硯・紙の「文房四宝」を用い、書き手の呼吸や気迫、一瞬の心の動きを線質に託す芸術です。墨の潤渇（滲みと掠れ）や筆圧の変化、そして文字同士が響き合う余白のバランスが作品に生命を吹き込みます。',
+        lineage: '平安初期の「三筆（空海・嵯峨天皇・橘逸勢）」が唐風の格調高い書を極めた後、小野道風らの「三蹟」によって優美な和様書道が確立されました。紀貫之の筆と伝わる『高野切』などの古筆や、鎌倉・室町時代の禅僧たちが気迫を込めて揮毫した「墨跡（ぼくせき）」は、茶席の掛軸としても最高峰の芸術とされています。',
+        highlights: [
+          '筆の穂先が割れて白く掠れる「飛白（ひはく）」や、和紙に墨がじんわり広がる滲みの豊かな表情',
+          '金銀の箔や草花文様を施した装飾和紙（料紙）の上に、和歌を散らし書きする平安古筆の雅',
+          '文字の意味を超えて、線の動きや空間構成そのものを味わう「墨象（ぼくしょう）」としての鑑賞法'
+        ]
+      },
+      {
+        id: 'architecture',
+        category: 'space',
+        categoryLabel: '伝統建築',
+        title: '木造建築',
+        subtitle: 'ARCHITECTURE — 光と影の調和',
+        image: 'https://images.unsplash.com/photo-1785845333686-38d1d2eb4ddf?fm=jpg&q=60&w=3000&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D',
+        excerpt: '釘を一本も使わない木組みの技術と、深い軒先・障子が織りなす柔らかな陰翳（いんえい）の建築美学。高温多湿で地震の多い日本の風土に根ざした知恵と美の結晶です。',
+        fullDesc: '日本の伝統木造建築は、檜（ひのき）や杉などの木の特性と香りを最大限に活かし、木材同士を複雑に噛み合わせる「継手・仕口（つぎて・しぐち）」と呼ばれる高度な木組み技術によって支えられています。壁で空間を完全に遮断する石造建築とは異なり、柱と梁で屋根を支える構造のため、襖や障子を取り払えば広大な一室となり、開け放てば縁側を介して庭園と一体化する開放的な空間を実現しています。',
+        lineage: '世界最古の木造建築群である法隆寺の飛鳥建築から、貴族の雅な邸宅である寝殿造、武家社会の格調高い書院造、そして茶室の意匠を取り入れた数寄屋造へと進化しました。文豪・谷崎潤一郎が『陰翳礼讃』で綴ったように、深い庇（ひさし）がもたらす薄暗がりの中に金箔や漆器がほのかに浮かび上がる美しさは、日本建築ならではの醍醐味です。',
+        highlights: [
+          '地震の激しい揺れを柔軟に吸収し、千年以上立ち続ける五重塔の心柱と伝統木組みの耐震構造',
+          '内と外を緩やかにつなぐ縁側・障子・簾（すだれ）の可動式建具',
+          '障子を通した拡散光が畳や塗り壁に描く、繊細で穏やかな陰翳（いんえい）のグラデーション'
+        ]
+      },
+      {
+        id: 'kimono',
+        category: 'craft',
+        categoryLabel: '染織・装い',
+        title: '着物と染織',
+        subtitle: 'KIMONO — 纏う四季と職人技',
+        image: 'https://images.unsplash.com/photo-1789882293195-d29f92e9730f?fm=jpg&q=60&w=3000&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D',
+        excerpt: '直線裁ちの反物に、友禅染や西陣織などの超絶技巧で四季の草花や吉祥文様を描き出す「纏う絵画」。着る人の所作を美しく引き立て、世代を超えて受け継がれるサステナブルな衣装文化です。',
+        fullDesc: '着物は人間の体の立体的な曲線に合わせて裁断するのではなく、幅約36センチの反物をすべて直線で裁ち、縫い合わせることで平面的なキャンバスを生み出します。着付ける際に腰紐や帯で体型に合わせて調整する合理的な構造のため、仕立て直せば親から子、孫へと世代を超えて受け継ぐことができます。その平面の布地の上には、各地の豊かな水と気候に育まれた染色・織物の最高峰の技術が惜しみなく注がれています。',
+        lineage: '平安時代の十二単に見られる「襲（かさね）の色目」の色彩感覚を源流とし、江戸時代には宮崎友禅斎によって絵画のように自由で華麗な「友禅染」が確立されました。京都の西陣織、金沢の加賀友禅、沖縄の紅型（びんがた）、新潟の越後上布など、日本各地に独自の美意識を宿す染織工芸が息づいています。',
+        highlights: [
+          '実際の季節よりも半月ほど早く草花や風物の文様を取り入れ、季節の訪れを先取りする「粋」の装い',
+          '防染糊を用いて輪郭を際立たせ、絵画のように繊細なぼかしを描く友禅染の職人技',
+          '先染めした色糸を複雑に織り込み、立体的な文様と重厚な輝きを生み出す西陣織の織物技術'
+        ]
+      }
+    ];
+
+    // 1-B. 幽玄堂 特別頒布室（架空ショップ・市場相場を大きく上回る手が出しづらい強気価格）
+    const shopItemsData = [
+      {
+        id: 'shop-chawan',
+        title: '銘「静寂の淵」黒楽茶碗（復元写し）',
+        spec: '陶工 謹製 / 桐箱・正絹仕覆付',
+        image: 'https://images.unsplash.com/photo-1572233052800-1394192b5404?fm=jpg&q=60&w=3000&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D',
+        desc: '手捏ね（てづくね）によるわずかな歪みと、夜空の星屑を閉じ込めたような深い黒釉が特徴の復元茶碗。日常使いの抹茶碗の相場を大きく上回る、極めて強気な工芸評価額が設定されています。',
+        marketRef: '一般的な現代陶芸抹茶碗の相場目安：約 35,000円 〜 80,000円',
+        priceDisplay: '740,000 円',
+        priceReadable: '七十四万円（桐箱・特別鑑定書料込）',
+        priceValue: 740000
+      },
+      {
+        id: 'shop-ukiyoe',
+        title: '手摺り木版画「富嶽と大波・特装額装版」',
+        spec: '山桜版木 36度摺り / 越前生漉奉書紙',
+        image: 'https://images.unsplash.com/photo-1784015840304-ed5b010ba6dd?fm=jpg&q=60&w=3000&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1yZWxhdGVkfDE0fHx8ZW58MHx8fHx8',
+        desc: '江戸の彫師・摺師の技法を現代に蘇らせた復刻木版画。一般的な復刻版画の約15〜20倍という、気軽に手が出せない強気な設定価格の展示専用モデルです。',
+        marketRef: '一般的な復刻手摺り木版画の相場目安：約 28,000円 〜 55,000円',
+        priceDisplay: '980,000 円',
+        priceReadable: '九十八万円（特注漆塗り額装代込）',
+        priceValue: 980000
+      },
+      {
+        id: 'shop-shodo',
+        title: '禅語掛軸「本来無一物」真筆本表装',
+        spec: '古代墨・手漉き麻紙 / 西陣織本表装',
+        image: 'https://images.unsplash.com/photo-1704859997121-abfda972b66c?fm=jpg&q=60&w=3000&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D',
+        desc: '一呼吸のうちに揮毫された力強い墨跡を、西陣織の裂地（きれじ）で仕立てた茶掛軸。通常の現代書道作品の相場から大きく跳ね上がった、思わず二の足を踏む強気な価格設定です。',
+        marketRef: '一般的な現代書道掛軸の相場目安：約 40,000円 〜 90,000円',
+        priceDisplay: '1,250,000 円',
+        priceReadable: '百二十五万円（西陣織特装表装料込）',
+        priceValue: 1250000
+      },
+      {
+        id: 'shop-kimono',
+        title: '本手描友禅 訪問着「四季花鳥風月図」',
+        spec: '正絹 丹後ちりめん / 金駒刺繍・本金箔加工',
+        image: 'https://images.unsplash.com/photo-1789882293195-d29f92e9730f?fm=jpg&q=60&w=3000&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D',
+        desc: '一反の白生地に熟練の絵師が半年をかけて四季の草花を描き上げた一点物。通常の訪問着の相場を大きく超える、容易には手が出ない高額な参考設定が施されています。',
+        marketRef: '一般的な正絹訪問着の相場目安：約 180,000円 〜 350,000円',
+        priceDisplay: '1,850,000 円',
+        priceReadable: '百八十五万円（仮絵羽・展示非売品）',
+        priceValue: 1850000
+      }
+    ];
+
+    // 2. ギャラリーカードの描画とフィルタリング
+    const artsGrid = document.getElementById('arts-grid');
+    const filterBtns = document.querySelectorAll('.filter-btn');
+    let currentCategoryFilter = 'all';
+    let currentSearchQuery = '';
+
+    function renderCards(filter = 'all') {
+      currentCategoryFilter = filter;
+      artsGrid.innerHTML = '';
+      const filtered = filter === 'all' 
+        ? artsData 
+        : artsData.filter(item => item.category === filter);
+
+      filtered.forEach(item => {
+        const card = document.createElement('article');
+        card.className = 'art-card searchable-item';
+        card.dataset.artId = item.id;
+        card.innerHTML = `
+          <div class="art-img-wrap">
+            <img src="${item.image}" alt="${item.title}" loading="lazy">
+            <span class="art-tag">${item.categoryLabel}</span>
+          </div>
+          <div class="art-body">
+            <div>
+              <h3 class="art-title">${item.title}</h3>
+              <div class="art-subtitle">${item.subtitle}</div>
+              <p class="art-excerpt">${item.excerpt}</p>
+            </div>
+            <span class="art-more">歴史と極意を紐解く &rarr;</span>
+          </div>
+        `;
+        card.addEventListener('click', () => openModal(item));
+        artsGrid.appendChild(card);
+      });
+
+      // 検索キーワードが入力されている場合は再適用
+      if (currentSearchQuery.trim() !== '') {
+        applySiteSearch(currentSearchQuery, false);
+      }
+    }
+
+    filterBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        filterBtns.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        renderCards(btn.dataset.filter);
+      });
+    });
+
+    renderCards();
+
+    // 2-B. 幽玄堂 特別頒布室（ショップ）の描画と試算目録ロジック
+    const shopGrid = document.getElementById('shop-grid');
+    const ledgerList = document.getElementById('ledger-list');
+    const ledgerTotalAmount = document.getElementById('ledger-total-amount');
+    const clearLedgerBtn = document.getElementById('clear-ledger-btn');
+    const ledgerCheckoutBtn = document.getElementById('ledger-checkout-btn');
+    let selectedLedgerItems = [];
+
+    function renderShopItems() {
+      shopGrid.innerHTML = '';
+      shopItemsData.forEach(item => {
+        const card = document.createElement('article');
+        card.className = 'shop-card searchable-item';
+        card.innerHTML = `
+          <div class="shop-img-wrap">
+            <img src="${item.image}" alt="${item.title}" loading="lazy">
+            <span class="shop-status-badge">非売品・展示専用</span>
+          </div>
+          <div class="shop-body">
+            <div>
+              <h3 class="shop-item-title">${item.title}</h3>
+              <div class="shop-item-spec">${item.spec}</div>
+              <p class="shop-item-desc">${item.desc}</p>
+            </div>
+            <div>
+              <div class="shop-price-box">
+                <span class="shop-market-ref">${item.marketRef}</span>
+                <span class="shop-absurd-price">${item.priceDisplay}</span>
+                <span class="shop-price-note">${item.priceReadable}</span>
+              </div>
+              <div class="shop-card-actions">
+                <button type="button" class="shop-btn-estimate" data-shop-id="${item.id}">試算目録へ加える</button>
+                <button type="button" class="shop-btn-disabled" data-buy-attempt="${item.title}">購入不可</button>
+              </div>
+            </div>
+          </div>
+        `;
+        shopGrid.appendChild(card);
+      });
+
+      // 「試算目録へ加える」ボタンのイベント
+      shopGrid.querySelectorAll('.shop-btn-estimate').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const found = shopItemsData.find(s => s.id === btn.dataset.shopId);
+          if (found) {
+            selectedLedgerItems.push(found);
+            updateLedgerUI();
+            showToast(`「${found.title}」を試算目録に加えました（実際の購入はできません）`);
+          }
+        });
+      });
+
+      // 「購入不可」ボタン押下時の案内トースト
+      shopGrid.querySelectorAll('.shop-btn-disabled').forEach(btn => {
+        btn.addEventListener('click', () => {
+          showToast('当ショップは閲覧・試算専用の仮想展示室のため、実際にはご購入いただけません。');
+        });
+      });
+    }
+
+    function updateLedgerUI() {
+      if (selectedLedgerItems.length === 0) {
+        ledgerList.innerHTML = '<li style="color: var(--color-sumi-light); justify-content: center;">現在、試算目録に選ばれている作品はありません。上の「試算目録へ加える」から選択できます。</li>';
+        ledgerTotalAmount.textContent = '0 円';
+        return;
+      }
+
+      ledgerList.innerHTML = '';
+      let total = 0;
+      selectedLedgerItems.forEach((item, index) => {
+        total += item.priceValue;
+        const li = document.createElement('li');
+        li.innerHTML = `
+          <span><strong>${item.title}</strong>（${item.priceReadable}）</span>
+          <span style="display: inline-flex; align-items: center; gap: 0.8rem;">
+            <span style="color: var(--color-shu); font-weight: 600;">${item.priceDisplay}</span>
+            <button type="button" class="ledger-remove-btn" data-remove-idx="${index}">外す</button>
+          </span>
+        `;
+        ledgerList.appendChild(li);
+      });
+
+      ledgerList.querySelectorAll('.ledger-remove-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const idx = parseInt(btn.dataset.removeIdx, 10);
+          selectedLedgerItems.splice(idx, 1);
+          updateLedgerUI();
+        });
+      });
+
+      ledgerTotalAmount.textContent = `${total.toLocaleString('ja-JP')} 円`;
+    }
+
+    clearLedgerBtn.addEventListener('click', () => {
+      selectedLedgerItems = [];
+      updateLedgerUI();
+      showToast('試算目録を空にしました');
+    });
+
+    ledgerCheckoutBtn.addEventListener('click', () => {
+      showToast('展示専用アーカイブのため、決済および購入手続きは行えません。');
+    });
+
+    renderShopItems();
+
+    // 3. サイト内検索エンジン（全文検索・ハイライト・該当箇所への自動スクロール）
+    const searchInput = document.getElementById('site-search-input');
+    const searchClearBtn = document.getElementById('site-search-clear');
+    const searchStatusBar = document.getElementById('search-status-bar');
+    const searchStatusText = document.getElementById('search-status-text');
+    const searchResetBtn = document.getElementById('search-reset-btn');
+    const noSearchResults = document.getElementById('no-search-results');
+    const noSearchMsg = document.getElementById('no-search-msg');
+    const noSearchResetBtn = document.getElementById('no-search-reset-btn');
+    const secretArchivePanel = document.getElementById('secret-archive-panel');
+    const secretResetBtn = document.getElementById('secret-reset-btn');
+    const superArchivePanel = document.getElementById('super-archive-panel');
+    const superResetBtn = document.getElementById('super-reset-btn');
+    const heroSection = document.querySelector('.hero');
+    const studioSection = document.getElementById('studio');
+
+    // 特別検索キーワード定義
+    const specialSearchLinks = {
+      '淫夢の神': {
+        panel: secretArchivePanel,
+        url: 'https://www.youtube.com/watch?v=XWis3CSu2TA',
+        statusHtml: '「<strong>淫夢の神</strong>」の検索結果：<strong>1</strong> 件の秘伝記録がぴったり一致しました'
+      },
+      'スーパー': {
+        panel: superArchivePanel,
+        url: 'https://ja.wikipedia.org/wiki/%E3%83%81%E3%83%AB%E3%83%80',
+        statusHtml: '「<strong>スーパー</strong>」の検索結果：<strong>1</strong> 件の記号秘録（チルダ）がぴったり一致しました'
+      }
+    };
+
+    function escapeRegExp(str) {
+      return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    }
+
+    function clearHighlights(rootEl) {
+      const marks = rootEl.querySelectorAll('mark.search-highlight');
+      marks.forEach(mark => {
+        const parent = mark.parentNode;
+        parent.replaceChild(document.createTextNode(mark.textContent), mark);
+        parent.normalize();
+      });
+    }
+
+    function highlightTextNodes(element, regex) {
+      const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT, null, false);
+      const textNodes = [];
+      let node;
+      while ((node = walker.nextNode())) {
+        if (node.parentNode && ['SCRIPT', 'STYLE', 'MARK'].includes(node.parentNode.tagName)) continue;
+        if (regex.test(node.nodeValue)) {
+          textNodes.push(node);
+        }
+        regex.lastIndex = 0;
+      }
+
+      textNodes.forEach(textNode => {
+        const frag = document.createDocumentFragment();
+        const text = textNode.nodeValue;
+        let lastIdx = 0;
+        let match;
+        regex.lastIndex = 0;
+        while ((match = regex.exec(text)) !== null) {
+          if (match.index > lastIdx) {
+            frag.appendChild(document.createTextNode(text.slice(lastIdx, match.index)));
+          }
+          const mark = document.createElement('mark');
+          mark.className = 'search-highlight';
+          mark.textContent = match[0];
+          frag.appendChild(mark);
+          lastIdx = match.index + match[0].length;
+        }
+        if (lastIdx < text.length) {
+          frag.appendChild(document.createTextNode(text.slice(lastIdx)));
+        }
+        textNode.parentNode.replaceChild(frag, textNode);
+      });
+    }
+
+    function applySiteSearch(rawQuery, shouldScroll = true) {
+      currentSearchQuery = rawQuery;
+      const query = rawQuery.trim();
+      const searchableSections = document.querySelectorAll('.searchable-section');
+
+      // 既存のハイライトと非表示クラスをリセット
+      clearHighlights(document.body);
+      document.querySelectorAll('.searchable-item').forEach(el => el.classList.remove('search-hidden'));
+      searchableSections.forEach(sec => sec.classList.remove('search-hidden'));
+      secretArchivePanel.classList.remove('visible');
+      superArchivePanel.classList.remove('visible');
+      if (heroSection) heroSection.classList.remove('search-hidden');
+      if (studioSection) studioSection.classList.remove('search-hidden');
+
+      if (!query) {
+        searchClearBtn.classList.remove('visible');
+        searchStatusBar.classList.remove('active');
+        noSearchResults.classList.remove('visible');
+        return;
+      }
+
+      searchClearBtn.classList.add('visible');
+
+      // 特別キーワードのイースターエッグ判定
+      if (Object.prototype.hasOwnProperty.call(specialSearchLinks, query)) {
+        const entry = specialSearchLinks[query];
+        searchableSections.forEach(sec => sec.classList.add('search-hidden'));
+        if (heroSection) heroSection.classList.add('search-hidden');
+        if (studioSection) studioSection.classList.add('search-hidden');
+        noSearchResults.classList.remove('visible');
+
+        entry.panel.classList.add('visible');
+        searchStatusBar.classList.add('active');
+        searchStatusText.innerHTML = entry.statusHtml;
+
+        if (shouldScroll) {
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+        return;
+      }
+
+      const regex = new RegExp(escapeRegExp(query), 'gi');
+      let totalMatches = 0;
+      let firstVisibleSection = null;
+
+      searchableSections.forEach(section => {
+        const items = section.querySelectorAll('.searchable-item');
+        let sectionHitCount = 0;
+
+        items.forEach(item => {
+          // 芸術カードの場合はモーダル内の詳細本文（fullDesc, lineage, highlights）も検索対象に含める
+          let extraText = '';
+          if (item.dataset.artId) {
+            const artObj = artsData.find(a => a.id === item.dataset.artId);
+            if (artObj) {
+              extraText = `${artObj.fullDesc} ${artObj.lineage} ${artObj.highlights.join(' ')}`;
+            }
+          }
+
+          const combinedText = `${item.textContent} ${extraText}`;
+          if (regex.test(combinedText)) {
+            regex.lastIndex = 0;
+            highlightTextNodes(item, regex);
+            sectionHitCount++;
+            totalMatches++;
+          } else {
+            item.classList.add('search-hidden');
+          }
+          regex.lastIndex = 0;
+        });
+
+        if (sectionHitCount === 0) {
+          section.classList.add('search-hidden');
+        } else {
+          section.classList.add('active');
+          if (!firstVisibleSection) {
+            firstVisibleSection = section;
+          }
+        }
+      });
+
+      searchStatusBar.classList.add('active');
+      if (totalMatches > 0) {
+        searchStatusText.innerHTML = `「<strong>${query}</strong>」の検索結果：<strong>${totalMatches}</strong> 件の項目が見つかりました`;
+        noSearchResults.classList.remove('visible');
+        if (shouldScroll && firstVisibleSection) {
+          const y = firstVisibleSection.getBoundingClientRect().top + window.scrollY - 120;
+          window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
+        }
+      } else {
+        searchStatusText.innerHTML = `「<strong>${query}</strong>」に一致する項目は見つかりませんでした`;
+        noSearchMsg.textContent = `「${query}」に一致する記述はアーカイブ内に見つかりませんでした。別のキーワード（例：浮世絵、千利休、枯山水、茶碗など）でお試しください。`;
+        noSearchResults.classList.add('visible');
+        if (shouldScroll) {
+          const y = noSearchResults.getBoundingClientRect().top + window.scrollY - 140;
+          window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
+        }
+      }
+    }
+
+    function resetSiteSearch() {
+      searchInput.value = '';
+      applySiteSearch('', false);
+    }
+
+    let searchDebounceTimer;
+    searchInput.addEventListener('input', (e) => {
+      clearTimeout(searchDebounceTimer);
+      searchDebounceTimer = setTimeout(() => {
+        applySiteSearch(e.target.value, true);
+      }, 280);
+    });
+
+    searchInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        clearTimeout(searchDebounceTimer);
+        const trimmed = searchInput.value.trim();
+        if (Object.prototype.hasOwnProperty.call(specialSearchLinks, trimmed)) {
+          applySiteSearch(trimmed, true);
+          window.open(specialSearchLinks[trimmed].url, '_blank', 'noopener,noreferrer');
+          return;
+        }
+        applySiteSearch(searchInput.value, true);
+      } else if (e.key === 'Escape') {
+        resetSiteSearch();
+      }
+    });
+
+    searchClearBtn.addEventListener('click', () => {
+      resetSiteSearch();
+      searchInput.focus();
+    });
+    searchResetBtn.addEventListener('click', resetSiteSearch);
+    noSearchResetBtn.addEventListener('click', resetSiteSearch);
+    secretResetBtn.addEventListener('click', resetSiteSearch);
+    superResetBtn.addEventListener('click', resetSiteSearch);
+
+    // 4. モーダル制御（検索キーワードがある場合はモーダル内もハイライト）
+    const modal = document.getElementById('art-modal');
+    const modalClose = document.getElementById('modal-close');
+    const modalImg = document.getElementById('modal-img');
+    const modalCat = document.getElementById('modal-cat');
+    const modalTitle = document.getElementById('modal-title');
+    const modalDesc = document.getElementById('modal-desc');
+    const modalLineage = document.getElementById('modal-lineage');
+    const modalList = document.getElementById('modal-list');
+
+    function openModal(item) {
+      modalImg.src = item.image;
+      modalImg.alt = item.title;
+      modalCat.textContent = item.categoryLabel;
+      modalTitle.textContent = `${item.title} — ${item.subtitle.split('—')[1] || ''}`;
+      modalDesc.textContent = item.fullDesc;
+      modalLineage.textContent = item.lineage;
+      modalList.innerHTML = item.highlights.map(h => `<li>${h}</li>`).join('');
+
+      if (currentSearchQuery.trim() !== '') {
+        const regex = new RegExp(escapeRegExp(currentSearchQuery.trim()), 'gi');
+        highlightTextNodes(modal.querySelector('.modal-body'), regex);
+      }
+
+      modal.classList.add('open');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeModal() {
+      modal.classList.remove('open');
+      document.body.style.overflow = '';
+    }
+
+    modalClose.addEventListener('click', closeModal);
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) closeModal();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && modal.classList.contains('open')) closeModal();
+    });
+
+    // 5. スクロールアニメーション & ヘッダー制御
+    const header = document.getElementById('site-header');
+    const revealEls = document.querySelectorAll('.reveal');
+
+    window.addEventListener('scroll', () => {
+      if (window.scrollY > 60) {
+        header.classList.add('scrolled');
+      } else {
+        header.classList.remove('scrolled');
+      }
+
+      const triggerBottom = window.innerHeight * 0.88;
+      revealEls.forEach(el => {
+        const top = el.getBoundingClientRect().top;
+        if (top < triggerBottom) {
+          el.classList.add('active');
+        }
+      });
+    });
+
+    // 初期表示時のチェック
+    window.dispatchEvent(new Event('scroll'));
+
+    // 6. デジタル書道体験キャンバス (速度に応じた筆圧・太さ変化)
+    const shodoCanvas = document.getElementById('shodo-canvas');
+    const ctx = shodoCanvas.getContext('2d');
+    let isDrawing = false;
+    let lastX = 0;
+    let lastY = 0;
+    let lastTime = 0;
+    let currentInk = '#1C1B19';
+    let baseBrushSize = 14;
+    let lastWidth = 14;
+
+    function resizeShodoCanvas() {
+      const rect = shodoCanvas.parentElement.getBoundingClientRect();
+      // 既存の描画内容を保持
+      const tempCanvas = document.createElement('canvas');
+      tempCanvas.width = shodoCanvas.width;
+      tempCanvas.height = shodoCanvas.height;
+      const tempCtx = tempCanvas.getContext('2d');
+      if (shodoCanvas.width > 0 && shodoCanvas.height > 0) {
+        tempCtx.drawImage(shodoCanvas, 0, 0);
+      }
+
+      shodoCanvas.width = rect.width;
+      shodoCanvas.height = window.innerWidth <= 768 ? 300 : 400;
+
+      // 背景の和紙色と薄いガイド線（十字線）
+      drawWashiBackground();
+      if (tempCanvas.width > 0) {
+        ctx.drawImage(tempCanvas, 0, 0);
+      }
+    }
+
+    function drawWashiBackground() {
+      ctx.fillStyle = '#FCFBF7';
+      ctx.fillRect(0, 0, shodoCanvas.width, shodoCanvas.height);
+
+      // 薄い下敷きの中心線
+      ctx.save();
+      ctx.strokeStyle = 'rgba(197, 160, 89, 0.22)';
+      ctx.setLineDash([6, 6]);
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(shodoCanvas.width / 2, 20);
+      ctx.lineTo(shodoCanvas.width / 2, shodoCanvas.height - 20);
+      ctx.moveTo(20, shodoCanvas.height / 2);
+      ctx.lineTo(shodoCanvas.width - 20, shodoCanvas.height / 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    window.addEventListener('resize', resizeShodoCanvas);
+    resizeShodoCanvas();
+
+    function getPointerPos(e) {
+      const rect = shodoCanvas.getBoundingClientRect();
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      return {
+        x: clientX - rect.left,
+        y: clientY - rect.top
+      };
+    }
+
+    function startStroke(e) {
+      isDrawing = true;
+      const pos = getPointerPos(e);
+      lastX = pos.x;
+      lastY = pos.y;
+      lastTime = Date.now();
+      lastWidth = baseBrushSize * 1.15; // 打ち込み（始筆）を少し太く
+
+      ctx.fillStyle = currentInk;
+      ctx.beginPath();
+      ctx.arc(lastX, lastY, lastWidth / 2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    function drawStroke(e) {
+      if (!isDrawing) return;
+      if (e.cancelable) e.preventDefault();
+
+      const pos = getPointerPos(e);
+      const now = Date.now();
+      const dt = Math.max(now - lastTime, 1);
+      const dx = pos.x - lastX;
+      const dy = pos.y - lastY;
+      const dist = Math.hypot(dx, dy);
+      const velocity = dist / dt;
+
+      // 速く動かすと細く（払い）、ゆっくり動かすと太く（止め）なる毛筆アルゴリズム
+      const targetWidth = Math.max(
+        baseBrushSize * 0.22,
+        Math.min(baseBrushSize * 1.35, baseBrushSize * (1.25 - velocity * 0.35))
+      );
+      const currentWidth = lastWidth * 0.7 + targetWidth * 0.3;
+
+      // 補間しながら滑らかな筆致を描画
+      const steps = Math.max(Math.ceil(dist / 2), 1);
+      ctx.fillStyle = currentInk;
+      for (let i = 0; i <= steps; i++) {
+        const t = i / steps;
+        const x = lastX + dx * t;
+        const y = lastY + dy * t;
+        const r = (lastWidth + (currentWidth - lastWidth) * t) / 2;
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      lastX = pos.x;
+      lastY = pos.y;
+      lastTime = now;
+      lastWidth = currentWidth;
+    }
+
+    function endStroke() {
+      isDrawing = false;
+    }
+
+    shodoCanvas.addEventListener('mousedown', startStroke);
+    shodoCanvas.addEventListener('mousemove', drawStroke);
+    window.addEventListener('mouseup', endStroke);
+
+    shodoCanvas.addEventListener('touchstart', startStroke, { passive: false });
+    shodoCanvas.addEventListener('touchmove', drawStroke, { passive: false });
+    window.addEventListener('touchend', endStroke);
+
+    // 墨色・筆の太さコントロール
+    document.querySelectorAll('.ink-swatch').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.ink-swatch').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentInk = btn.dataset.color;
+      });
+    });
+
+    document.querySelectorAll('.brush-size-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.brush-size-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        baseBrushSize = parseInt(btn.dataset.size, 10);
+      });
+    });
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 3200);
+    }
+
+    document.getElementById('clear-canvas-btn').addEventListener('click', () => {
+      drawWashiBackground();
+      showToast('和紙を新しく張り替えました');
+    });
+
+    document.getElementById('save-canvas-btn').addEventListener('click', () => {
+      const link = document.createElement('a');
+      link.download = 'yugen-shodo-art.png';
+      link.href = shodoCanvas.toDataURL('image/png');
+      link.click();
+      showToast('書の作品を画像として保存しました');
+    });
+
+    // 7. 背景の金箔＆花びらパーティクルアニメーション
+    const ambientCanvas = document.getElementById('ambient-canvas');
+    const aCtx = ambientCanvas.getContext('2d');
+    let particles = [];
+
+    function initAmbient() {
+      ambientCanvas.width = window.innerWidth;
+      ambientCanvas.height = window.innerHeight;
+      particles = [];
+      const count = window.innerWidth < 768 ? 18 : 32;
+      for (let i = 0; i < count; i++) {
+        particles.push({
+          x: Math.random() * ambientCanvas.width,
+          y: Math.random() * ambientCanvas.height,
+          size: Math.random() * 4 + 2,
+          speedY: Math.random() * 0.5 + 0.2,
+          speedX: Math.random() * 0.4 - 0.2,
+          angle: Math.random() * Math.PI * 2,
+          spin: (Math.random() - 0.5) * 0.02,
+          isGold: Math.random() > 0.45
+        });
+      }
+    }
+
+    function animateAmbient() {
+      aCtx.clearRect(0, 0, ambientCanvas.width, ambientCanvas.height);
+      particles.forEach(p => {
+        p.y += p.speedY;
+        p.x += p.speedX + Math.sin(p.angle) * 0.3;
+        p.angle += p.spin;
+
+        if (p.y > ambientCanvas.height + 10) {
+          p.y = -10;
+          p.x = Math.random() * ambientCanvas.width;
+        }
+
+        aCtx.save();
+        aCtx.translate(p.x, p.y);
+        aCtx.rotate(p.angle);
+        if (p.isGold) {
+          // 金箔の煌めき
+          aCtx.fillStyle = 'rgba(197, 160, 89, 0.32)';
+          aCtx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.7);
+        } else {
+          // 淡い桜の花びら片
+          aCtx.fillStyle = 'rgba(217, 138, 156, 0.25)';
+          aCtx.beginPath();
+          aCtx.ellipse(0, 0, p.size, p.size * 0.55, 0, 0, Math.PI * 2);
+          aCtx.fill();
+        }
+        aCtx.restore();
+      });
+      requestAnimationFrame(animateAmbient);
+    }
+
+    window.addEventListener('resize', initAmbient);
+    initAmbient();
+    animateAmbient();
+  </script>
+</body>
+</html>
+
+
