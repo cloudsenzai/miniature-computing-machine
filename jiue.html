@@ -1,0 +1,2266 @@
+# にゃんこ大戦争 - 戦闘システム完全再現エンジン
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>にゃんこ大戦争 - 戦闘システム完全再現</title>
+    <style>
+        :root {
+            --gold: #ffcc00;
+            --gold-dark: #cc9900;
+            --blue: #00aaff;
+            --red: #ff3333;
+            --panel-bg: rgba(20, 20, 25, 0.92);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+            font-family: 'Hiragino Kaku Gothic ProN', 'Meiryo', sans-serif;
+        }
+
+        body, html {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #111;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* ゲーム全体コンテナ */
+        #game-wrapper {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            background: #87CEEB;
+        }
+
+        /* 上部HUD */
+        #top-hud {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            padding: 8px 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            z-index: 20;
+            pointer-events: none;
+        }
+
+        .hud-box {
+            background: rgba(0, 0, 0, 0.7);
+            border: 2px solid #fff;
+            border-radius: 8px;
+            padding: 6px 12px;
+            color: #fff;
+            font-weight: bold;
+            text-shadow: 1px 1px 2px #000;
+            pointer-events: auto;
+        }
+
+        /* ステージ選択＆速度切替 */
+        .top-left-controls {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        select, .hud-btn {
+            background: #222;
+            color: #fff;
+            border: 2px solid var(--gold);
+            border-radius: 6px;
+            padding: 6px 10px;
+            font-weight: bold;
+            font-size: 13px;
+            cursor: pointer;
+        }
+
+        .hud-btn:active {
+            transform: scale(0.95);
+        }
+
+        .hud-btn.active {
+            background: var(--gold);
+            color: #000;
+        }
+
+        /* 資金表示（右上） */
+        #money-display {
+            text-align: right;
+            min-width: 180px;
+            border-color: var(--gold);
+        }
+
+        #money-text {
+            font-size: 20px;
+            color: var(--gold);
+            letter-spacing: 1px;
+        }
+
+        #unit-count-text {
+            font-size: 11px;
+            color: #ccc;
+            margin-top: 2px;
+        }
+
+        /* 城HPバー（上部中央） */
+        #castle-hp-container {
+            display: flex;
+            gap: 20px;
+            align-items: center;
+        }
+
+        .castle-status {
+            background: rgba(0, 0, 0, 0.75);
+            border: 2px solid #fff;
+            border-radius: 6px;
+            padding: 4px 10px;
+            color: #fff;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .castle-status.enemy { border-color: var(--red); color: #ff9999; }
+        .castle-status.ally { border-color: var(--blue); color: #99ddff; }
+
+        /* メインバトルキャンバス領域 */
+        #canvas-container {
+            position: relative;
+            flex: 1;
+            width: 100%;
+            overflow: hidden;
+            cursor: grab;
+        }
+
+        #canvas-container:active {
+            cursor: grabbing;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* カメラ操作補助ボタン（スマホ・PC両用） */
+        #camera-controls {
+            position: absolute;
+            bottom: 12px;
+            right: 12px;
+            display: flex;
+            gap: 8px;
+            z-index: 15;
+        }
+
+        .cam-btn {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: rgba(0,0,0,0.6);
+            border: 2px solid #fff;
+            color: #fff;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* 下部コントロールパネル（本家準拠UI） */
+        #bottom-panel {
+            height: 195px;
+            background: linear-gradient(180deg, #3a2e25 0%, #1f1813 100%);
+            border-top: 4px solid #8c6d53;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 8px 12px;
+            gap: 10px;
+            z-index: 25;
+        }
+
+        /* 左側：働きネコレベルアップボタン */
+        #worker-btn {
+            width: 110px;
+            height: 165px;
+            background: linear-gradient(180deg, #ffcc00 0%, #e69900 100%);
+            border: 4px solid #fff;
+            border-radius: 14px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            padding: 8px 4px;
+            cursor: pointer;
+            box-shadow: 0 4px 0 #805500;
+            position: relative;
+            flex-shrink: 0;
+        }
+
+        #worker-btn:active:not(:disabled) {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 #805500;
+        }
+
+        #worker-btn:disabled {
+            background: linear-gradient(180deg, #666 0%, #444 100%);
+            border-color: #888;
+            box-shadow: 0 4px 0 #222;
+            cursor: not-allowed;
+        }
+
+        .worker-title {
+            font-size: 12px;
+            font-weight: 900;
+            color: #331a00;
+            background: rgba(255,255,255,0.7);
+            padding: 2px 6px;
+            border-radius: 4px;
+        }
+
+        .worker-icon {
+            font-size: 40px;
+            line-height: 1;
+        }
+
+        .worker-lv {
+            font-size: 16px;
+            font-weight: 900;
+            color: #fff;
+            text-shadow: 1px 1px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000;
+        }
+
+        .worker-cost {
+            font-size: 14px;
+            font-weight: bold;
+            color: #ffeb3b;
+            background: #222;
+            width: 90%;
+            text-align: center;
+            padding: 2px 0;
+            border-radius: 6px;
+        }
+
+        /* 中央：出撃スロット（2段×5列＝10体編成） */
+        #slot-grid {
+            flex: 1;
+            max-width: 720px;
+            height: 170px;
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            grid-template-rows: repeat(2, 1fr);
+            gap: 6px;
+        }
+
+        .unit-slot {
+            position: relative;
+            background: linear-gradient(180deg, #f5f5f5 0%, #cccccc 100%);
+            border: 3px solid #fff;
+            border-radius: 10px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            padding: 4px;
+            cursor: pointer;
+            overflow: hidden;
+            box-shadow: 0 3px 0 #555;
+        }
+
+        .unit-slot.ready {
+            border-color: var(--gold);
+            background: linear-gradient(180deg, #fffdf0 0%, #ffe680 100%);
+            box-shadow: 0 3px 0 #b38600, 0 0 10px rgba(255, 204, 0, 0.5);
+        }
+
+        .unit-slot.ready:active {
+            transform: translateY(2px);
+            box-shadow: 0 1px 0 #b38600;
+        }
+
+        .unit-slot.locked {
+            background: #333;
+            border-color: #555;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+
+        .slot-key {
+            position: absolute;
+            top: 2px;
+            left: 4px;
+            font-size: 10px;
+            font-weight: bold;
+            color: #555;
+            background: rgba(255,255,255,0.8);
+            padding: 0 4px;
+            border-radius: 3px;
+        }
+
+        .slot-char-name {
+            font-size: 11px;
+            font-weight: 900;
+            color: #111;
+            margin-top: 2px;
+            white-space: nowrap;
+        }
+
+        .slot-visual {
+            width: 44px;
+            height: 36px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .slot-cost {
+            font-size: 12px;
+            font-weight: 900;
+            color: #ffeb3b;
+            background: rgba(0, 0, 0, 0.85);
+            width: 92%;
+            text-align: center;
+            border-radius: 4px;
+            padding: 1px 0;
+        }
+
+        /* クールダウンゲージオーバーレイ */
+        .cd-overlay {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 0%;
+            background: rgba(0, 0, 0, 0.65);
+            pointer-events: none;
+            transition: height 0.05s linear;
+        }
+
+        .cd-bar {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            height: 5px;
+            background: #00e5ff;
+            width: 0%;
+        }
+
+        /* 右側：にゃんこ砲発射ボタン */
+        #cannon-btn {
+            width: 110px;
+            height: 165px;
+            background: linear-gradient(180deg, #444 0%, #222 100%);
+            border: 4px solid #777;
+            border-radius: 14px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            padding: 8px 4px;
+            cursor: not-allowed;
+            position: relative;
+            overflow: hidden;
+            flex-shrink: 0;
+        }
+
+        #cannon-btn.charged {
+            background: linear-gradient(180deg, #ff3366 0%, #b3002d 100%);
+            border-color: #fff;
+            cursor: pointer;
+            box-shadow: 0 0 18px #ff3366;
+            animation: pulseCannon 1s infinite alternate;
+        }
+
+        @keyframes pulseCannon {
+            from { transform: scale(1); }
+            to { transform: scale(1.03); }
+        }
+
+        .cannon-title {
+            font-size: 12px;
+            font-weight: 900;
+            color: #fff;
+            z-index: 2;
+        }
+
+        .cannon-icon {
+            font-size: 38px;
+            z-index: 2;
+        }
+
+        .cannon-status {
+            font-size: 12px;
+            font-weight: bold;
+            color: #fff;
+            background: rgba(0,0,0,0.7);
+            padding: 2px 6px;
+            border-radius: 4px;
+            z-index: 2;
+        }
+
+        #cannon-fill {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 0%;
+            background: rgba(0, 170, 255, 0.45);
+            z-index: 1;
+        }
+
+        /* 勝敗オーバーレイモーダル */
+        #result-modal {
+            position: absolute;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.75);
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 50;
+            color: #fff;
+        }
+
+        #result-title {
+            font-size: 56px;
+            font-weight: 900;
+            text-shadow: 0 4px 15px rgba(0,0,0,0.9);
+            margin-bottom: 12px;
+            letter-spacing: 4px;
+        }
+
+        #result-sub {
+            font-size: 18px;
+            margin-bottom: 24px;
+            color: #ddd;
+        }
+
+        #restart-btn {
+            padding: 14px 36px;
+            font-size: 20px;
+            font-weight: bold;
+            background: var(--gold);
+            color: #000;
+            border: 4px solid #fff;
+            border-radius: 12px;
+            cursor: pointer;
+            box-shadow: 0 6px 0 var(--gold-dark);
+        }
+
+        #restart-btn:active {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 var(--gold-dark);
+        }
+
+        /* レスポンシブ調整 */
+        @media (max-width: 768px) {
+            #bottom-panel {
+                height: 165px;
+                padding: 6px;
+                gap: 6px;
+            }
+            #worker-btn, #cannon-btn {
+                width: 76px;
+                height: 145px;
+            }
+            .worker-icon, .cannon-icon { font-size: 28px; }
+            .slot-char-name { font-size: 9px; }
+            .slot-cost { font-size: 10px; }
+            #castle-hp-container { display: none; }
+        }
+    </style>
+</head>
+<body>
+
+<div id="game-wrapper">
+    <!-- 上部HUD -->
+    <div id="top-hud">
+        <div class="top-left-controls">
+            <select id="stage-select" title="ステージ選択">
+                <option value="0">第1章：日本編 福岡県（基本）</option>
+                <option value="1">第2章：西表島（ぶんぶん先生襲来）</option>
+                <option value="2">第3章：未来編 月（エイリアン・波動）</option>
+            </select>
+            <button id="speed-btn" class="hud-btn">速度: 1x</button>
+            <button id="pause-btn" class="hud-btn">一時停止</button>
+        </div>
+
+        <div id="castle-hp-container">
+            <div class="castle-status enemy" id="enemy-castle-hud">敵城 HP: 10000 / 10000</div>
+            <div class="castle-status ally" id="ally-castle-hud">にゃんこ城 HP: 10000 / 10000</div>
+        </div>
+
+        <div id="money-display" class="hud-box">
+            <div id="money-text">0 / 1500 円</div>
+            <div id="unit-count-text">出撃数: 0 / 50</div>
+        </div>
+    </div>
+
+    <!-- バトルキャンバス -->
+    <div id="canvas-container">
+        <canvas id="battle-canvas"></canvas>
+        <div id="camera-controls">
+            <button class="cam-btn" id="cam-left" title="敵城側へカメラ移動">◀</button>
+            <button class="cam-btn" id="cam-right" title="自城側へカメラ移動">▶</button>
+        </div>
+    </div>
+
+    <!-- 下部操作パネル -->
+    <div id="bottom-panel">
+        <!-- 働きネコ -->
+        <button id="worker-btn">
+            <div class="worker-title">働きネコ</div>
+            <div class="worker-icon">😼</div>
+            <div class="worker-lv" id="worker-lv-text">Lv.1</div>
+            <div class="worker-cost" id="worker-cost-text">200円</div>
+        </button>
+
+        <!-- 出撃スロット（10枠） -->
+        <div id="slot-grid"></div>
+
+        <!-- にゃんこ砲 -->
+        <button id="cannon-btn" disabled>
+            <div id="cannon-fill"></div>
+            <div class="cannon-title">にゃんこ砲</div>
+            <div class="cannon-icon">⚡</div>
+            <div class="cannon-status" id="cannon-status-text">充電中 0%</div>
+        </button>
+    </div>
+
+    <!-- 勝敗モーダル -->
+    <div id="result-modal">
+        <div id="result-title">完全勝利！！</div>
+        <div id="result-sub">敵の城を破壊しました！</div>
+        <button id="restart-btn">もう一度出撃する</button>
+    </div>
+</div>
+
+<script>
+/**
+ * にゃんこ大戦争 - 戦闘コアエンジン
+ * 本家のフレーム計算(30FPS基準)、ノックバック(KB)、感知射程、単体/範囲攻撃、
+ * 城連動ボス出現(敵城HPトリガー)、ふっとばし・停止・波動・烈波・クリティカルなどを実装。
+ */
+
+// ==========================================
+// 1. 味方キャラクターマスターデータ（10体フル編成）
+// ==========================================
+const ALLY_UNITS = [
+    {
+        id: 'cat',
+        name: 'ネコ',
+        cost: 75,
+        hp: 1000,
+        atk: 120,
+        range: 140,
+        speed: 2.2,
+        kb: 3,
+        attackInterval: 38, // フレーム(30fps換算で約1.26秒)
+        windup: 8,          // 攻撃発生フレーム
+        cooldown: 60,       // 再生産フレーム(2.0秒)
+        areaAttack: false,
+        traits: [],
+        abilities: {},
+        bodyType: 'basic',
+        color: '#ffffff',
+        scale: 1.0
+    },
+    {
+        id: 'tank',
+        name: 'タンクネコ',
+        cost: 150,
+        hp: 4000,
+        atk: 40,
+        range: 110,
+        speed: 1.6,
+        kb: 1,
+        attackInterval: 65,
+        windup: 10,
+        cooldown: 60,
+        areaAttack: true,
+        traits: [],
+        abilities: {},
+        bodyType: 'tall',
+        color: '#ffffff',
+        scale: 1.15
+    },
+    {
+        id: 'axe',
+        name: 'バトルネコ',
+        cost: 300,
+        hp: 2000,
+        atk: 380,
+        range: 150,
+        speed: 2.5,
+        kb: 3,
+        attackInterval: 35,
+        windup: 9,
+        cooldown: 75,
+        areaAttack: false,
+        traits: ['red'],
+        abilities: { strongAgainst: true }, // 赤い敵にめっぽう強い
+        bodyType: 'axe',
+        color: '#ffffff',
+        scale: 1.05
+    },
+    {
+        id: 'gross',
+        name: 'キモネコ',
+        cost: 600,
+        hp: 3200,
+        atk: 850,
+        range: 350,
+        speed: 2.0,
+        kb: 3,
+        attackInterval: 55,
+        windup: 12,
+        cooldown: 110,
+        areaAttack: false,
+        traits: ['alien'],
+        abilities: { strongAgainst: true },
+        bodyType: 'legs',
+        color: '#ffffff',
+        scale: 1.2
+    },
+    {
+        id: 'cow',
+        name: 'ウシネコ',
+        cost: 750,
+        hp: 3500,
+        atk: 320,
+        range: 140,
+        speed: 6.8,
+        kb: 4,
+        attackInterval: 14, // 高速連続攻撃
+        windup: 3,
+        cooldown: 100,
+        areaAttack: false,
+        traits: [],
+        abilities: {},
+        bodyType: 'cow',
+        color: '#ffffff',
+        scale: 1.15
+    },
+    {
+        id: 'bird',
+        name: 'ネコノトリ',
+        cost: 975,
+        hp: 2600,
+        atk: 1350,
+        range: 210,
+        speed: 2.1,
+        kb: 4,
+        attackInterval: 60,
+        windup: 14,
+        cooldown: 140,
+        areaAttack: true,
+        traits: [],
+        abilities: {},
+        bodyType: 'bird',
+        color: '#ffffff',
+        scale: 1.25
+    },
+    {
+        id: 'fish',
+        name: 'ネコフィッシュ',
+        cost: 1200,
+        hp: 5800,
+        atk: 1600,
+        range: 155,
+        speed: 2.3,
+        kb: 3,
+        attackInterval: 48,
+        windup: 11,
+        cooldown: 160,
+        areaAttack: false,
+        traits: ['red'],
+        abilities: { strongAgainst: true, critChance: 0.15 },
+        bodyType: 'fish',
+        color: '#ffffff',
+        scale: 1.2
+    },
+    {
+        id: 'lizard',
+        name: 'ネコトカゲ',
+        cost: 1500,
+        hp: 4500,
+        atk: 2400,
+        range: 400,
+        speed: 2.0,
+        kb: 3,
+        attackInterval: 78,
+        windup: 16,
+        cooldown: 220,
+        areaAttack: false,
+        traits: [],
+        abilities: {},
+        bodyType: 'lizard',
+        color: '#ffffff',
+        scale: 1.3
+    },
+    {
+        id: 'titan',
+        name: '巨神ネコ',
+        cost: 1950,
+        hp: 13500,
+        atk: 3200,
+        range: 160,
+        speed: 1.8,
+        kb: 1,
+        attackInterval: 72,
+        windup: 18,
+        cooldown: 280,
+        areaAttack: true,
+        traits: [],
+        abilities: { knockbackChance: 0.35 },
+        bodyType: 'titan',
+        color: '#ffffff',
+        scale: 1.55
+    },
+    {
+        id: 'bahamut',
+        name: 'ネコムート',
+        cost: 4500,
+        hp: 24000,
+        atk: 18500,
+        range: 440,
+        speed: 1.4,
+        kb: 3,
+        attackInterval: 220,
+        windup: 55,
+        cooldown: 950,
+        areaAttack: true,
+        traits: [],
+        abilities: { massiveDamage: false },
+        bodyType: 'dragon',
+        color: '#2a223d',
+        scale: 1.9
+    }
+];
+
+// ==========================================
+// 2. 敵キャラクターマスターデータ
+// ==========================================
+const ENEMY_TYPES = {
+    doge: {
+        name: 'わんこ',
+        hp: 600,
+        atk: 90,
+        range: 120,
+        speed: 2.1,
+        kb: 3,
+        attackInterval: 42,
+        windup: 8,
+        areaAttack: false,
+        reward: 80,
+        trait: 'white',
+        bodyType: 'doge',
+        color: '#f7f3e8',
+        scale: 1.0
+    },
+    snache: {
+        name: 'にょろ',
+        hp: 900,
+        atk: 140,
+        range: 130,
+        speed: 2.6,
+        kb: 3,
+        attackInterval: 34,
+        windup: 7,
+        areaAttack: false,
+        reward: 110,
+        trait: 'white',
+        bodyType: 'snache',
+        color: '#e8f5e9',
+        scale: 1.05
+    },
+    thoseGuys: {
+        name: '例のヤツ',
+        hp: 1400,
+        atk: 210,
+        range: 135,
+        speed: 2.0,
+        kb: 4,
+        attackInterval: 38,
+        windup: 8,
+        areaAttack: false,
+        reward: 160,
+        trait: 'white',
+        bodyType: 'stickman',
+        color: '#ffffff',
+        scale: 1.15
+    },
+    pigge: {
+        name: 'ブタヤロウ',
+        hp: 6500,
+        atk: 580,
+        range: 150,
+        speed: 1.5,
+        kb: 2,
+        attackInterval: 50,
+        windup: 12,
+        areaAttack: true,
+        reward: 650,
+        trait: 'red',
+        bodyType: 'pigge',
+        color: '#ff8a80',
+        scale: 1.35
+    },
+    gory: {
+        name: 'ゴリさん',
+        hp: 8500,
+        atk: 1150,
+        range: 160,
+        speed: 3.1,
+        kb: 3,
+        attackInterval: 26,
+        windup: 6,
+        areaAttack: true,
+        reward: 900,
+        trait: 'white',
+        bodyType: 'gory',
+        color: '#d7ccc8',
+        scale: 1.45
+    },
+    teacherBunBun: {
+        name: 'ぶんぶん先生',
+        hp: 58000,
+        atk: 4200,
+        range: 200,
+        speed: 3.3,
+        kb: 5,
+        attackInterval: 28,
+        windup: 8,
+        areaAttack: true,
+        reward: 4500,
+        trait: 'floating',
+        isBoss: true,
+        bodyType: 'bunbun',
+        color: '#ffe0b2',
+        scale: 2.1
+    },
+    alienBear: {
+        name: 'エリザベス56世',
+        hp: 65000,
+        atk: 3600,
+        range: 320,
+        speed: 1.8,
+        kb: 4,
+        attackInterval: 75,
+        windup: 20,
+        areaAttack: true,
+        waveLevel: 3, // 波動攻撃持ち！
+        reward: 5000,
+        trait: 'alien',
+        isBoss: true,
+        bodyType: 'alienPig',
+        color: '#4dd0e1',
+        scale: 2.0
+    }
+};
+
+// ==========================================
+// 3. ステージ構成データ（ウェーブ＋敵城HP連動ボス）
+// ==========================================
+const STAGES = [
+    {
+        name: '第1章：日本編 福岡県',
+        bgTop: '#6ec6ff',
+        bgBottom: '#e1f5fe',
+        groundColor: '#689f38',
+        castleHp: 12000,
+        castleTriggerHp: 8000, // 敵城HPが8000以下でボス出現
+        bossWave: [
+            { type: 'pigge', count: 2, interval: 90 },
+            { type: 'gory', count: 1, interval: 60 }
+        ],
+        spawns: [
+            { time: 60, type: 'doge', repeat: 999, interval: 150 },
+            { time: 240, type: 'snache', repeat: 999, interval: 220 },
+            { time: 500, type: 'thoseGuys', repeat: 999, interval: 320 },
+            { time: 900, type: 'pigge', repeat: 999, interval: 650 }
+        ]
+    },
+    {
+        name: '第2章：西表島（ぶんぶん先生襲来）',
+        bgTop: '#ff8a65',
+        bgBottom: '#ffe0b2',
+        groundColor: '#5d4037',
+        castleHp: 35000,
+        castleTriggerHp: 28000,
+        bossWave: [
+            { type: 'teacherBunBun', count: 1, interval: 10 },
+            { type: 'gory', count: 2, interval: 140 }
+        ],
+        spawns: [
+            { time: 40, type: 'snache', repeat: 999, interval: 130 },
+            { time: 180, type: 'thoseGuys', repeat: 999, interval: 200 },
+            { time: 450, type: 'gory', repeat: 999, interval: 420 },
+            { time: 750, type: 'pigge', repeat: 999, interval: 520 }
+        ]
+    },
+    {
+        name: '第3章：未来編 月（波動ボス戦）',
+        bgTop: '#1a237e',
+        bgBottom: '#3949ab',
+        groundColor: '#37474f',
+        castleHp: 50000,
+        castleTriggerHp: 40000,
+        bossWave: [
+            { type: 'alienBear', count: 1, interval: 10 },
+            { type: 'gory', count: 3, interval: 110 }
+        ],
+        spawns: [
+            { time: 50, type: 'thoseGuys', repeat: 999, interval: 140 },
+            { time: 220, type: 'pigge', repeat: 999, interval: 360 },
+            { time: 400, type: 'gory', repeat: 999, interval: 340 }
+        ]
+    }
+];
+
+// ==========================================
+// 4. ゲーム状態管理オブジェクト
+// ==========================================
+const FIELD_WIDTH = 2200;
+const ALLY_CASTLE_X = 1980;
+const ENEMY_CASTLE_X = 220;
+const MAX_ACTIVE_UNITS = 50;
+
+const state = {
+    stageIndex: 0,
+    frame: 0,
+    speedMultiplier: 1,
+    paused: false,
+    gameOver: false,
+    victory: false,
+
+    // カメラ位置 (0 〜 FIELD_WIDTH - viewWidth)
+    cameraX: 1100,
+    isDragging: false,
+    dragStartX: 0,
+    cameraStartX: 0,
+
+    // 資金＆働きネコ
+    money: 0,
+    workerLevel: 1,
+    maxWorkerLevel: 8,
+
+    // にゃんこ砲
+    cannonCharge: 0,
+    cannonMaxCharge: 1800, // 60秒で満タン(30fps基準)
+    cannonFiring: false,
+    cannonBeamX: 0,
+
+    // 城HP
+    allyCastleHp: 10000,
+    allyCastleMaxHp: 10000,
+    enemyCastleHp: 12000,
+    enemyCastleMaxHp: 12000,
+    bossTriggered: false,
+
+    // エンティティリスト
+    allies: [],
+    enemies: [],
+    effects: [],
+    waves: [],
+    floatingTexts: [],
+
+    // スロットクールダウン & スポーン管理
+    slotCooldowns: new Array(ALLY_UNITS.length).fill(0),
+    spawnTimers: [],
+    bossQueue: [],
+
+    // 画面揺れ
+    shakeFrames: 0,
+    shakeIntensity: 0
+};
+
+// ==========================================
+// 5. DOM要素とキャンバス初期化
+// ==========================================
+const canvas = document.getElementById('battle-canvas');
+const ctx = canvas.getContext('2d');
+const canvasContainer = document.getElementById('canvas-container');
+
+function resizeCanvas() {
+    canvas.width = canvasContainer.clientWidth;
+    canvas.height = canvasContainer.clientHeight;
+    clampCamera();
+}
+window.addEventListener('resize', resizeCanvas);
+
+function clampCamera() {
+    const maxCam = Math.max(0, FIELD_WIDTH - canvas.width);
+    state.cameraX = Math.max(0, Math.min(maxCam, state.cameraX));
+}
+
+// ==========================================
+// 6. UI構築（出撃スロット10枠生成）
+// ==========================================
+const slotGrid = document.getElementById('slot-grid');
+const slotElements = [];
+
+function buildSlotUI() {
+    slotGrid.innerHTML = '';
+    slotElements.length = 0;
+
+    ALLY_UNITS.forEach((unit, idx) => {
+        const slot = document.createElement('div');
+        slot.className = 'unit-slot';
+        slot.dataset.index = idx;
+
+        const keyNum = idx === 9 ? '0' : (idx + 1).toString();
+        slot.innerHTML = `
+            <span class="slot-key">${keyNum}</span>
+            <div class="slot-char-name">${unit.name}</div>
+            <div class="slot-visual">
+                <canvas class="slot-icon-canvas" width="56" height="42"></canvas>
+            </div>
+            <div class="slot-cost">${unit.cost}円</div>
+            <div class="cd-overlay"></div>
+            <div class="cd-bar"></div>
+        `;
+
+        // アイコン描画
+        const iconCanvas = slot.querySelector('.slot-icon-canvas');
+        const iconCtx = iconCanvas.getContext('2d');
+        drawCatSprite(iconCtx, unit.bodyType, 28, 34, 0.52, 0, false, false);
+
+        slot.addEventListener('click', () => deployUnit(idx));
+        slotGrid.appendChild(slot);
+
+        slotElements.push({
+            el: slot,
+            cdOverlay: slot.querySelector('.cd-overlay'),
+            cdBar: slot.querySelector('.cd-bar')
+        });
+    });
+}
+
+// ==========================================
+// 7. 働きネコ＆にゃんこ砲計算ロジック
+// ==========================================
+function getMaxMoney() {
+    return 1500 + (state.workerLevel - 1) * 1500; // Lv1:1500 〜 Lv8:12000
+}
+
+function getMoneyIncomePerFrame() {
+    return (1.6 + (state.workerLevel - 1) * 0.95); // フレームあたりの収入
+}
+
+function getWorkerUpgradeCost() {
+    if (state.workerLevel >= state.maxWorkerLevel) return null;
+    return state.workerLevel * 280;
+}
+
+function upgradeWorker() {
+    if (state.gameOver || state.paused) return;
+    const cost = getWorkerUpgradeCost();
+    if (cost !== null && state.money >= cost) {
+        state.money -= cost;
+        state.workerLevel++;
+        addFloatingText(ALLY_CASTLE_X - 40, canvas.height - 220, `働きネコ Lv.${state.workerLevel}！`, '#ffeb3b', 22);
+    }
+}
+
+function fireCatCannon() {
+    if (state.gameOver || state.paused) return;
+    if (state.cannonCharge < state.cannonMaxCharge) return;
+
+    state.cannonCharge = 0;
+    state.cannonFiring = true;
+    state.cannonBeamX = ALLY_CASTLE_X - 60;
+    triggerShake(18, 10);
+    addFloatingText(ALLY_CASTLE_X - 80, canvas.height - 260, 'にゃんこ砲 発射！！', '#00e5ff', 26);
+}
+
+// ==========================================
+// 8. ユニット出撃・生成ロジック
+// ==========================================
+function deployUnit(index) {
+    if (state.gameOver || state.paused) return;
+    const unit = ALLY_UNITS[index];
+    if (!unit) return;
+
+    if (state.slotCooldowns[index] > 0) return;
+    if (state.money < unit.cost) return;
+    if (state.allies.length >= MAX_ACTIVE_UNITS) {
+        addFloatingText(ALLY_CASTLE_X - 60, canvas.height - 180, 'これ以上出撃できません！', '#ff5252', 16);
+        return;
+    }
+
+    state.money -= unit.cost;
+    state.slotCooldowns[index] = unit.cooldown;
+
+    const yOffset = (Math.random() - 0.5) * 18; // Z軸のわずかな重なり演出
+    state.allies.push({
+        uid: Math.random(),
+        def: unit,
+        x: ALLY_CASTLE_X - 45,
+        yOffset: yOffset,
+        hp: unit.hp,
+        maxHp: unit.hp,
+        nextKbHp: unit.hp - (unit.hp / unit.kb),
+        kbStep: unit.hp / unit.kb,
+        state: 'walk', // 'walk', 'windup', 'recover', 'kb'
+        stateTimer: 0,
+        animFrame: Math.random() * 100,
+        kbVelocity: 0,
+        freezeTimer: 0,
+        flashTimer: 0
+    });
+}
+
+function spawnEnemy(typeKey) {
+    const def = ENEMY_TYPES[typeKey];
+    if (!def) return;
+
+    const yOffset = (Math.random() - 0.5) * 18;
+    state.enemies.push({
+        uid: Math.random(),
+        def: def,
+        x: ENEMY_CASTLE_X + 45,
+        yOffset: yOffset,
+        hp: def.hp,
+        maxHp: def.hp,
+        nextKbHp: def.hp - (def.hp / def.kb),
+        kbStep: def.hp / def.kb,
+        state: 'walk',
+        stateTimer: 0,
+        animFrame: Math.random() * 100,
+        kbVelocity: 0,
+        freezeTimer: 0,
+        flashTimer: 0
+    });
+}
+
+// ==========================================
+// 9. ステージ初期化＆リセット
+// ==========================================
+function initStage(stageIdx) {
+    const stg = STAGES[stageIdx];
+    state.stageIndex = stageIdx;
+    state.frame = 0;
+    state.gameOver = false;
+    state.victory = false;
+    state.paused = false;
+
+    state.money = 150;
+    state.workerLevel = 1;
+    state.cannonCharge = 0;
+    state.cannonFiring = false;
+
+    state.allyCastleMaxHp = 10000;
+    state.allyCastleHp = 10000;
+    state.enemyCastleMaxHp = stg.castleHp;
+    state.enemyCastleHp = stg.castleHp;
+    state.bossTriggered = false;
+
+    state.allies = [];
+    state.enemies = [];
+    state.effects = [];
+    state.waves = [];
+    state.floatingTexts = [];
+    state.slotCooldowns.fill(0);
+    state.bossQueue = [];
+
+    state.spawnTimers = stg.spawns.map(s => ({
+        ...s,
+        nextSpawn: s.time,
+        spawnedCount: 0
+    }));
+
+    state.cameraX = Math.max(0, FIELD_WIDTH - canvas.width);
+    document.getElementById('result-modal').style.display = 'none';
+    document.getElementById('pause-btn').textContent = '一時停止';
+    document.getElementById('pause-btn').classList.remove('active');
+}
+
+// ==========================================
+// 10. 戦闘シミュレーション更新（1ティック＝1/30秒基準）
+// ==========================================
+function updateSimulation() {
+    if (state.paused || state.gameOver) return;
+
+    state.frame++;
+
+    // 画面揺れ減衰
+    if (state.shakeFrames > 0) state.shakeFrames--;
+
+    // 1. 資金増加
+    const maxMoney = getMaxMoney();
+    state.money = Math.min(maxMoney, state.money + getMoneyIncomePerFrame());
+
+    // 2. にゃんこ砲チャージ＆レーザー進行
+    if (state.cannonCharge < state.cannonMaxCharge) {
+        state.cannonCharge = Math.min(state.cannonMaxCharge, state.cannonCharge + 1);
+    }
+
+    if (state.cannonFiring) {
+        state.cannonBeamX -= 32; // 左方向へ掃射
+        // ビーム通過中の敵にダメージ＋強制ノックバック
+        state.enemies.forEach(enemy => {
+            if (Math.abs(enemy.x - state.cannonBeamX) < 38 && !enemy.hitByCurrentCannon) {
+                enemy.hitByCurrentCannon = true;
+                damageEntity(enemy, 1500, true, false, false);
+            }
+        });
+
+        if (state.cannonBeamX < ENEMY_CASTLE_X) {
+            state.cannonFiring = false;
+            state.enemies.forEach(e => delete e.hitByCurrentCannon);
+        }
+    }
+
+    // 3. スロットクールダウン消化
+    for (let i = 0; i < state.slotCooldowns.length; i++) {
+        if (state.slotCooldowns[i] > 0) {
+            state.slotCooldowns[i] = Math.max(0, state.slotCooldowns[i] - 1);
+        }
+    }
+
+    // 4. 敵自動出現タイマー処理
+    state.spawnTimers.forEach(sp => {
+        if (state.frame >= sp.nextSpawn && sp.spawnedCount < sp.repeat) {
+            spawnEnemy(sp.type);
+            sp.spawnedCount++;
+            sp.nextSpawn = state.frame + sp.interval;
+        }
+    });
+
+    // ボス連動ウェーブ処理
+    if (state.bossQueue.length > 0) {
+        const nextBoss = state.bossQueue[0];
+        nextBoss.timer--;
+        if (nextBoss.timer <= 0) {
+            spawnEnemy(nextBoss.type);
+            state.bossQueue.shift();
+        }
+    }
+
+    // 5. 味方ユニット行動更新
+    updateEntities(state.allies, state.enemies, true);
+
+    // 6. 敵ユニット行動更新
+    updateEntities(state.enemies, state.allies, false);
+
+    // 7. 波動（Wave）オブジェクト更新
+    updateWaves();
+
+    // 8. エフェクト＆フローティングテキスト更新
+    updateVisualEffects();
+
+    // 9. 死亡ユニット除去（敵撃破時は資金獲得）
+    for (let i = state.enemies.length - 1; i >= 0; i--) {
+        const e = state.enemies[i];
+        if (e.hp <= 0) {
+            const gain = e.def.reward;
+            state.money = Math.min(getMaxMoney(), state.money + gain);
+            addFloatingText(e.x, canvas.height - 235, `+${gain}円`, '#ffeb3b', 16);
+            spawnSoulEffect(e.x, canvas.height - 210);
+            state.enemies.splice(i, 1);
+        }
+    }
+
+    for (let i = state.allies.length - 1; i >= 0; i--) {
+        if (state.allies[i].hp <= 0) {
+            spawnSoulEffect(state.allies[i].x, canvas.height - 210);
+            state.allies.splice(i, 1);
+        }
+    }
+
+    // 10. 勝敗判定
+    checkVictoryOrDefeat();
+}
+
+function updateEntities(group, opponents, isAlly) {
+    const targetCastleX = isAlly ? ENEMY_CASTLE_X : ALLY_CASTLE_X;
+    const dir = isAlly ? -1 : 1; // 味方は左(-1)へ、敵は右(+1)へ進む
+
+    group.forEach(ent => {
+        ent.animFrame++;
+        if (ent.flashTimer > 0) ent.flashTimer--;
+
+        // ノックバック（KB）状態優先
+        if (ent.state === 'kb') {
+            ent.x -= dir * ent.kbVelocity; // 進行方向と逆へ吹っ飛ぶ
+            ent.kbVelocity *= 0.85;
+            ent.stateTimer--;
+            if (ent.stateTimer <= 0) {
+                ent.state = 'walk';
+                ent.stateTimer = 0;
+            }
+            // 自城より後ろには下がらない
+            if (isAlly) ent.x = Math.min(ALLY_CASTLE_X - 20, ent.x);
+            else ent.x = Math.max(ENEMY_CASTLE_X + 20, ent.x);
+            return;
+        }
+
+        // 停止妨害中
+        if (ent.freezeTimer > 0) {
+            ent.freezeTimer--;
+            return;
+        }
+
+        // 射程内に敵または敵城がいるか判定
+        const targetsInRange = findTargetsInRange(ent, opponents, targetCastleX, isAlly);
+
+        if (ent.state === 'walk') {
+            if (targetsInRange.hasTarget) {
+                // 攻撃モーション開始（振りかぶり）
+                ent.state = 'windup';
+                ent.stateTimer = ent.def.windup;
+            } else {
+                ent.x += dir * ent.def.speed;
+            }
+        } else if (ent.state === 'windup') {
+            ent.stateTimer--;
+            if (ent.stateTimer <= 0) {
+                // 攻撃判定発生！
+                executeAttack(ent, opponents, targetCastleX, isAlly);
+                ent.state = 'recover';
+                ent.stateTimer = Math.max(5, ent.def.attackInterval - ent.def.windup);
+            }
+        } else if (ent.state === 'recover') {
+            ent.stateTimer--;
+            if (ent.stateTimer <= 0) {
+                ent.state = 'walk';
+            }
+        }
+    });
+}
+
+function findTargetsInRange(ent, opponents, castleX, isAlly) {
+    const range = ent.def.range;
+    const hits = [];
+
+    opponents.forEach(opp => {
+        if (opp.hp <= 0 || opp.state === 'kb') return;
+        const dist = isAlly ? (ent.x - opp.x) : (opp.x - ent.x);
+        if (dist >= -25 && dist <= range) {
+            hits.push({ entity: opp, dist: dist });
+        }
+    });
+
+    // 距離が近い順にソート（単体攻撃用）
+    hits.sort((a, b) => a.dist - b.dist);
+
+    const castleDist = isAlly ? (ent.x - castleX) : (castleX - ent.x);
+    const castleHit = (castleDist >= -20 && castleDist <= range);
+
+    return {
+        hasTarget: hits.length > 0 || castleHit,
+        units: hits.map(h => h.entity),
+        castle: castleHit
+    };
+}
+
+function executeAttack(attacker, opponents, castleX, isAlly) {
+    const targets = findTargetsInRange(attacker, opponents, castleX, isAlly);
+    const groundY = canvas.height - 205;
+
+    // 攻撃エフェクト発生
+    const hitX = attacker.x + (isAlly ? -attacker.def.range * 0.65 : attacker.def.range * 0.65);
+    state.effects.push({
+        type: attacker.def.areaAttack ? 'areaSlash' : 'singleHit',
+        x: hitX,
+        y: groundY - 25,
+        timer: 10,
+        maxTimer: 10,
+        color: isAlly ? '#fff59d' : '#ff8a80'
+    });
+
+    if (!targets.hasTarget) return;
+
+    // 対象リスト決定（単体攻撃なら先頭1体のみ、範囲攻撃なら射程内すべて）
+    let hitUnits = [];
+    if (attacker.def.areaAttack) {
+        hitUnits = targets.units;
+    } else if (targets.units.length > 0) {
+        hitUnits = [targets.units[0]];
+    }
+
+    hitUnits.forEach(target => {
+        let dmg = attacker.def.atk;
+        let isCrit = false;
+
+        // 特性ボーナス計算（めっぽう強い：与ダメ1.5倍）
+        if (isAlly && attacker.def.abilities.strongAgainst) {
+            if (attacker.def.traits.includes(target.def.trait)) {
+                dmg = Math.floor(dmg * 1.5);
+            }
+        }
+
+        // クリティカル判定（2倍ダメージ）
+        if (isAlly && attacker.def.abilities.critChance) {
+            if (Math.random() < attacker.def.abilities.critChance) {
+                dmg *= 2;
+                isCrit = true;
+            }
+        }
+
+        // ふっとばし妨害判定
+        let forceKb = false;
+        if (isAlly && attacker.def.abilities.knockbackChance) {
+            if (Math.random() < attacker.def.abilities.knockbackChance) {
+                forceKb = true;
+            }
+        }
+
+        damageEntity(target, dmg, forceKb, isCrit, isAlly);
+    });
+
+    // 城への攻撃（単体攻撃でユニットに当たった場合は城に当たらない、範囲攻撃は同時ヒット）
+    if (targets.castle && (attacker.def.areaAttack || hitUnits.length === 0)) {
+        damageCastle(attacker.def.atk, isAlly);
+    }
+
+    // 波動攻撃生成（エリザベス56世など）
+    if (attacker.def.waveLevel) {
+        state.waves.push({
+            x: attacker.x + (isAlly ? -60 : 60),
+            dir: isAlly ? -1 : 1,
+            isAlly: isAlly,
+            atk: attacker.def.atk,
+            remainingSteps: attacker.def.waveLevel,
+            stepTimer: 6
+        });
+    }
+}
+
+function damageEntity(target, dmg, forceKb, isCrit, attackerIsAlly) {
+    target.hp -= dmg;
+    target.flashTimer = 5;
+
+    if (isCrit) {
+        addFloatingText(target.x, canvas.height - 265, `会心の一撃! -${dmg}`, '#ff9100', 18);
+    }
+
+    // ノックバック閾値判定
+    if (target.hp > 0 && (forceKb || target.hp <= target.nextKbHp)) {
+        while (target.hp <= target.nextKbHp && target.nextKbHp > 0) {
+            target.nextKbHp -= target.kbStep;
+        }
+        target.state = 'kb';
+        target.stateTimer = 14;
+        target.kbVelocity = 11.5;
+    }
+}
+
+function damageCastle(dmg, attackerIsAlly) {
+    triggerShake(6, 5);
+    if (attackerIsAlly) {
+        state.enemyCastleHp = Math.max(0, state.enemyCastleHp - dmg);
+        const stg = STAGES[state.stageIndex];
+        // 敵城HPトリガーによるボス出現演出（本家名物！）
+        if (!state.bossTriggered && state.enemyCastleHp <= stg.castleTriggerHp && state.enemyCastleHp > 0) {
+            triggerBossShockwave();
+        }
+    } else {
+        state.allyCastleHp = Math.max(0, state.allyCastleHp - dmg);
+    }
+}
+
+function triggerBossShockwave() {
+    state.bossTriggered = true;
+    const stg = STAGES[state.stageIndex];
+    triggerShake(26, 16);
+    addFloatingText(ENEMY_CASTLE_X + 120, canvas.height - 300, 'WARNING!! ボス出現！！', '#ff1744', 30);
+
+    // 味方全員を城前まで衝撃波でふっとばす（本家完全再現）
+    state.allies.forEach(ally => {
+        ally.state = 'kb';
+        ally.stateTimer = 22;
+        ally.kbVelocity = 18;
+    });
+
+    // ボスウェーブをキューへ登録
+    let delay = 5;
+    stg.bossWave.forEach(bw => {
+        for (let c = 0; c < bw.count; c++) {
+            state.bossQueue.push({ type: bw.type, timer: delay });
+            delay += bw.interval;
+        }
+    });
+}
+
+function updateWaves() {
+    for (let i = state.waves.length - 1; i >= 0; i--) {
+        const w = state.waves[i];
+        w.stepTimer--;
+        if (w.stepTimer <= 0) {
+            // 波動柱エフェクト
+            state.effects.push({
+                type: 'wavePillar',
+                x: w.x,
+                y: canvas.height - 205,
+                timer: 14,
+                maxTimer: 14,
+                color: w.isAlly ? '#00e5ff' : '#7c4dff'
+            });
+
+            // 範囲内の対象にダメージ
+            const targets = w.isAlly ? state.enemies : state.allies;
+            targets.forEach(t => {
+                if (Math.abs(t.x - w.x) < 75 && t.state !== 'kb') {
+                    damageEntity(t, w.atk, false, false, w.isAlly);
+                }
+            });
+
+            w.x += w.dir * 130;
+            w.remainingSteps--;
+            w.stepTimer = 7;
+
+            if (w.remainingSteps <= 0) {
+                state.waves.splice(i, 1);
+            }
+        }
+    }
+}
+
+function updateVisualEffects() {
+    for (let i = state.effects.length - 1; i >= 0; i--) {
+        state.effects[i].timer--;
+        if (state.effects[i].timer <= 0) state.effects.splice(i, 1);
+    }
+    for (let i = state.floatingTexts.length - 1; i >= 0; i--) {
+        const ft = state.floatingTexts[i];
+        ft.y -= 1.1;
+        ft.timer--;
+        if (ft.timer <= 0) state.floatingTexts.splice(i, 1);
+    }
+}
+
+function addFloatingText(x, y, text, color, size = 16) {
+    state.floatingTexts.push({ x, y, text, color, size, timer: 45 });
+}
+
+function spawnSoulEffect(x, y) {
+    state.effects.push({
+        type: 'soul',
+        x: x,
+        y: y,
+        timer: 28,
+        maxTimer: 28
+    });
+}
+
+function triggerShake(frames, intensity) {
+    state.shakeFrames = Math.max(state.shakeFrames, frames);
+    state.shakeIntensity = Math.max(state.shakeIntensity, intensity);
+}
+
+function checkVictoryOrDefeat() {
+    if (state.enemyCastleHp <= 0 && !state.gameOver) {
+        state.gameOver = true;
+        state.victory = true;
+        triggerShake(30, 14);
+        showResultModal('完全勝利！！', `${STAGES[state.stageIndex].name} を制圧しました！`, '#ffeb3b');
+    } else if (state.allyCastleHp <= 0 && !state.gameOver) {
+        state.gameOver = true;
+        state.victory = false;
+        triggerShake(30, 14);
+        showResultModal('敗北...', 'にゃんこ城が破壊されました。編成や資金配分を見直そう！', '#ff5252');
+    }
+}
+
+function showResultModal(title, sub, color) {
+    const modal = document.getElementById('result-modal');
+    const titleEl = document.getElementById('result-title');
+    titleEl.textContent = title;
+    titleEl.style.color = color;
+    document.getElementById('result-sub').textContent = sub;
+    modal.style.display = 'flex';
+}
+
+// ==========================================
+// 11. 描画エンジン（プロシージャルにゃんこ＆敵描画）
+// ==========================================
+function render() {
+    const W = canvas.width;
+    const H = canvas.height;
+    const stg = STAGES[state.stageIndex];
+    const groundY = H - 55;
+
+    ctx.save();
+
+    // 画面揺れ適用
+    if (state.shakeFrames > 0) {
+        const dx = (Math.random() - 0.5) * state.shakeIntensity;
+        const dy = (Math.random() - 0.5) * state.shakeIntensity;
+        ctx.translate(dx, dy);
+    }
+
+    // 空グラデーション背景
+    const skyGrad = ctx.createLinearGradient(0, 0, 0, groundY);
+    skyGrad.addColorStop(0, stg.bgTop);
+    skyGrad.addColorStop(1, stg.bgBottom);
+    ctx.fillStyle = skyGrad;
+    ctx.fillRect(0, 0, W, H);
+
+    // 遠景の山・雲（パララックス視差スクロール）
+    drawParallaxBackground(W, groundY);
+
+    // カメラ変換開始
+    ctx.translate(-state.cameraX, 0);
+
+    // 地面描画
+    ctx.fillStyle = stg.groundColor;
+    ctx.fillRect(0, groundY, FIELD_WIDTH, H - groundY);
+    ctx.fillStyle = '#33691e';
+    ctx.fillRect(0, groundY, FIELD_WIDTH, 8);
+
+    // 敵城（左側）描画
+    drawEnemyCastle(ENEMY_CASTLE_X, groundY);
+
+    // 自軍にゃんこ城（右側）描画
+    drawAllyCastle(ALLY_CASTLE_X, groundY);
+
+    // ユニット描画（Yオフセット順にソートして奥行き表現）
+    const renderList = [
+        ...state.allies.map(u => ({ obj: u, isAlly: true })),
+        ...state.enemies.map(u => ({ obj: u, isAlly: false }))
+    ].sort((a, b) => a.obj.yOffset - b.obj.yOffset);
+
+    renderList.forEach(item => {
+        const u = item.obj;
+        const drawY = groundY + u.yOffset;
+        const isWindup = u.state === 'windup';
+        const isKb = u.state === 'kb';
+
+        ctx.save();
+        if (u.flashTimer > 0) {
+            ctx.filter = 'brightness(2.2)';
+        }
+        if (item.isAlly) {
+            drawCatSprite(ctx, u.def.bodyType, u.x, drawY, u.def.scale, u.animFrame, isWindup, isKb);
+        } else {
+            drawEnemySprite(ctx, u.def.bodyType, u.x, drawY, u.def.scale, u.animFrame, isWindup, isKb, u.def.color);
+        }
+        ctx.restore();
+
+        // ボスHPバー表示
+        if (!item.isAlly && u.def.isBoss) {
+            drawBossHpBar(u.x, drawY - 120 * u.def.scale, u.hp, u.maxHp, u.def.name);
+        }
+    });
+
+    // にゃんこ砲レーザービーム描画
+    if (state.cannonFiring) {
+        drawCannonBeam(state.cannonBeamX, groundY);
+    }
+
+    // エフェクト描画
+    drawEffects();
+
+    // フローティングテキスト描画
+    state.floatingTexts.forEach(ft => {
+        ctx.save();
+        ctx.font = `900 ${ft.size}px sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.strokeStyle = '#000';
+        ctx.lineWidth = 4;
+        ctx.strokeText(ft.text, ft.x, ft.y);
+        ctx.fillStyle = ft.color;
+        ctx.fillText(ft.text, ft.x, ft.y);
+        ctx.restore();
+    });
+
+    ctx.restore();
+
+    // 画面端の敵接近アラート矢印
+    drawOffscreenAlerts(W, groundY);
+}
+
+function drawParallaxBackground(W, groundY) {
+    ctx.save();
+    const parallaxX = -state.cameraX * 0.35;
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.25)';
+    for (let i = 0; i < 8; i++) {
+        const mx = parallaxX + i * 340;
+        ctx.beginPath();
+        ctx.moveTo(mx - 120, groundY);
+        ctx.lineTo(mx + 60, groundY - 150 - (i % 3) * 35);
+        ctx.lineTo(mx + 240, groundY);
+        ctx.closePath();
+        ctx.fill();
+    }
+    ctx.restore();
+}
+
+function drawAllyCastle(x, groundY) {
+    ctx.save();
+    ctx.translate(x, groundY);
+
+    // 土台
+    ctx.fillStyle = '#e0e0e0';
+    ctx.strokeStyle = '#222';
+    ctx.lineWidth = 4;
+    ctx.fillRect(-55, -180, 110, 180);
+    ctx.strokeRect(-55, -180, 110, 180);
+
+    // ネコ耳屋根
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.moveTo(-55, -180);
+    ctx.lineTo(-45, -225);
+    ctx.lineTo(-15, -180);
+    ctx.moveTo(15, -180);
+    ctx.lineTo(45, -225);
+    ctx.lineTo(55, -180);
+    ctx.fill();
+    ctx.stroke();
+
+    // ネコ顔装飾
+    ctx.fillStyle = '#222';
+    ctx.beginPath();
+    ctx.arc(-22, -135, 5, 0, Math.PI * 2);
+    ctx.arc(22, -135, 5, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 口（ω）
+    ctx.beginPath();
+    ctx.arc(-6, -120, 6, 0, Math.PI);
+    ctx.arc(6, -120, 6, 0, Math.PI);
+    ctx.stroke();
+
+    // にゃんこ砲砲身
+    ctx.fillStyle = '#455a64';
+    ctx.fillRect(-85, -165, 35, 24);
+    ctx.strokeRect(-85, -165, 35, 24);
+
+    // 城HPゲージ
+    drawCastleWorldHpBar(0, -245, state.allyCastleHp, state.allyCastleMaxHp, '#00b0ff');
+    ctx.restore();
+}
+
+function drawEnemyCastle(x, groundY) {
+    ctx.save();
+    ctx.translate(x, groundY);
+
+    // 敵城本体（ダーク要塞）
+    ctx.fillStyle = '#4a148c';
+    ctx.strokeStyle = '#111';
+    ctx.lineWidth = 4;
+    ctx.fillRect(-55, -190, 110, 190);
+    ctx.strokeRect(-55, -190, 110, 190);
+
+    // トゲ装飾
+    ctx.fillStyle = '#d50000';
+    for (let i = -45; i <= 35; i += 25) {
+        ctx.beginPath();
+        ctx.moveTo(i, -190);
+        ctx.lineTo(i + 10, -220);
+        ctx.lineTo(i + 20, -190);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+    }
+
+    // 城HPゲージ
+    drawCastleWorldHpBar(0, -245, state.enemyCastleHp, state.enemyCastleMaxHp, '#ff1744');
+    ctx.restore();
+}
+
+function drawCastleWorldHpBar(cx, cy, hp, maxHp, color) {
+    const w = 130;
+    const h = 14;
+    const ratio = Math.max(0, hp / maxHp);
+
+    ctx.fillStyle = '#111';
+    ctx.fillRect(cx - w / 2, cy, w, h);
+    ctx.fillStyle = color;
+    ctx.fillRect(cx - w / 2 + 2, cy + 2, (w - 4) * ratio, h - 4);
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(cx - w / 2, cy, w, h);
+
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 11px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(`${Math.ceil(hp)} / ${maxHp}`, cx, cy - 4);
+}
+
+function drawBossHpBar(x, y, hp, maxHp, name) {
+    const w = 110;
+    const ratio = Math.max(0, hp / maxHp);
+    ctx.save();
+    ctx.fillStyle = 'rgba(0,0,0,0.8)';
+    ctx.fillRect(x - w / 2, y, w, 10);
+    ctx.fillStyle = '#ff3d00';
+    ctx.fillRect(x - w / 2 + 1, y + 1, (w - 2) * ratio, 8);
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 11px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(name, x, y - 3);
+    ctx.restore();
+}
+
+/**
+ * 味方にゃんこユニットのプロシージャル描画
+ */
+function drawCatSprite(ctx, bodyType, x, y, scale, anim, isWindup, isKb) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(scale, scale);
+
+    if (isKb) {
+        ctx.rotate(0.45);
+        ctx.translate(0, -14);
+    }
+
+    const walkBob = Math.sin(anim * 0.35) * 3;
+    ctx.strokeStyle = '#111';
+    ctx.lineWidth = 3;
+    ctx.fillStyle = '#fff';
+
+    if (bodyType === 'tall') {
+        // タンクネコ（縦長ボディ）
+        ctx.beginPath();
+        ctx.roundRect(-18, -76 + walkBob, 36, 70, 14);
+        ctx.fill();
+        ctx.stroke();
+        drawCatEarsAndFace(ctx, 0, -56 + walkBob, 0.9, isWindup);
+    } else if (bodyType === 'legs') {
+        // キモネコ（長い脚）
+        ctx.beginPath();
+        ctx.moveTo(-8, -45); ctx.lineTo(-14 + walkBob * 2, 0);
+        ctx.moveTo(8, -45); ctx.lineTo(14 - walkBob * 2, 0);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(0, -58 + walkBob, 20, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        drawCatEarsAndFace(ctx, 0, -58 + walkBob, 0.9, isWindup);
+    } else if (bodyType === 'cow') {
+        // ウシネコ（四足＋牛模様）
+        ctx.beginPath();
+        ctx.roundRect(-28, -36 + walkBob, 52, 26, 12);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#222';
+        ctx.beginPath(); ctx.arc(4, -24 + walkBob, 6, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#fff';
+        drawCatEarsAndFace(ctx, -18, -32 + walkBob, 0.85, isWindup);
+    } else if (bodyType === 'bird') {
+        // ネコノトリ（翼＋浮遊）
+        const flap = Math.sin(anim * 0.5) * 14;
+        ctx.beginPath();
+        ctx.arc(0, -48 + walkBob, 24, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        // 翼
+        ctx.beginPath();
+        ctx.moveTo(0, -48 + walkBob);
+        ctx.lineTo(26, -65 + flap);
+        ctx.lineTo(18, -38 + walkBob);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        drawCatEarsAndFace(ctx, -4, -48 + walkBob, 0.95, isWindup);
+    } else if (bodyType === 'titan') {
+        // 巨神ネコ（マッシブ体型）
+        ctx.beginPath();
+        ctx.roundRect(-26, -72 + walkBob, 52, 62, 12);
+        ctx.fill();
+        ctx.stroke();
+        drawCatEarsAndFace(ctx, -4, -52 + walkBob, 1.15, isWindup);
+    } else if (bodyType === 'dragon') {
+        // ネコムート（黒紫の破壊神）
+        ctx.fillStyle = '#311b92';
+        ctx.beginPath();
+        ctx.arc(0, -52 + walkBob, 30, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        // 巨大な翼
+        ctx.fillStyle = '#512da8';
+        ctx.beginPath();
+        ctx.moveTo(8, -58 + walkBob);
+        ctx.lineTo(48, -95 + Math.sin(anim * 0.3) * 10);
+        ctx.lineTo(35, -35 + walkBob);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        // 闇のオーラ球
+        if (isWindup) {
+            ctx.fillStyle = '#d500f9';
+            ctx.beginPath();
+            ctx.arc(-36, -52, 16 + Math.sin(anim) * 4, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        drawCatEarsAndFace(ctx, -8, -52 + walkBob, 1.0, isWindup, '#ffeb3b');
+    } else {
+        // 基本ネコ・バトル・フィッシュ・トカゲ共通丸ボディ
+        ctx.beginPath();
+        ctx.arc(0, -24 + walkBob, 21, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        drawCatEarsAndFace(ctx, 0, -24 + walkBob, 1.0, isWindup);
+
+        // バトルネコの斧
+        if (bodyType === 'axe') {
+            ctx.save();
+            ctx.translate(-16, -24 + walkBob);
+            ctx.rotate(isWindup ? 0.9 : -0.4);
+            ctx.fillStyle = '#b0bec5';
+            ctx.fillRect(-4, -26, 6, 30);
+            ctx.fillStyle = '#e53935';
+            ctx.beginPath(); ctx.arc(-6, -22, 10, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            ctx.restore();
+        }
+    }
+
+    ctx.restore();
+}
+
+function drawCatEarsAndFace(ctx, cx, cy, s, isWindup, eyeColor = '#111') {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.scale(s, s);
+
+    // 耳
+    ctx.fillStyle = '#fff';
+    ctx.beginPath();
+    ctx.moveTo(-14, -14); ctx.lineTo(-10, -26); ctx.lineTo(-2, -16);
+    ctx.moveTo(2, -16); ctx.lineTo(10, -26); ctx.lineTo(14, -14);
+    ctx.fill();
+    ctx.stroke();
+
+    // 目
+    ctx.fillStyle = eyeColor;
+    ctx.beginPath();
+    ctx.arc(-7, -3, 2.5, 0, Math.PI * 2);
+    ctx.arc(5, -3, 2.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 口（攻撃時は大きく開く）
+    if (isWindup) {
+        ctx.fillStyle = '#ff5252';
+        ctx.beginPath();
+        ctx.arc(-1, 6, 6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+    } else {
+        ctx.beginPath();
+        ctx.arc(-4, 4, 3, 0, Math.PI);
+        ctx.arc(2, 4, 3, 0, Math.PI);
+        ctx.stroke();
+    }
+    ctx.restore();
+}
+
+/**
+ * 敵キャラクターのプロシージャル描画
+ */
+function drawEnemySprite(ctx, bodyType, x, y, scale, anim, isWindup, isKb, color) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(scale, scale);
+
+    if (isKb) {
+        ctx.rotate(-0.45);
+        ctx.translate(0, -14);
+    }
+
+    const walkBob = Math.sin(anim * 0.35) * 3;
+    ctx.strokeStyle = '#111';
+    ctx.lineWidth = 3;
+    ctx.fillStyle = color;
+
+    if (bodyType === 'bunbun') {
+        // ぶんぶん先生（巨大な翼＋剛腕）
+        ctx.beginPath();
+        ctx.roundRect(-24, -64 + walkBob, 48, 56, 14);
+        ctx.fill();
+        ctx.stroke();
+        // 翼
+        ctx.fillStyle = '#fff';
+        ctx.beginPath();
+        ctx.moveTo(-10, -54 + walkBob);
+        ctx.lineTo(-48, -88 + Math.sin(anim * 0.4) * 12);
+        ctx.lineTo(-32, -32 + walkBob);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        // パンチ腕
+        ctx.fillStyle = color;
+        const punchX = isWindup ? 10 : 34;
+        ctx.beginPath();
+        ctx.arc(punchX, -32 + walkBob, 14, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+    } else if (bodyType === 'gory') {
+        // ゴリさん
+        ctx.beginPath();
+        ctx.roundRect(-22, -52 + walkBob, 44, 46, 12);
+        ctx.fill();
+        ctx.stroke();
+    } else {
+        // わんこ・にょろ・ブタヤロウ・エイリアン
+        ctx.beginPath();
+        ctx.roundRect(-20, -38 + walkBob, 40, 34, 12);
+        ctx.fill();
+        ctx.stroke();
+    }
+
+    // 敵の顔（右向き）
+    ctx.fillStyle = '#111';
+    ctx.beginPath();
+    ctx.arc(10, -24 + walkBob, 2.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+}
+
+function drawCannonBeam(beamX, groundY) {
+    ctx.save();
+    const grad = ctx.createLinearGradient(beamX, 0, beamX + 90, 0);
+    grad.addColorStop(0, 'rgba(0, 229, 255, 0.95)');
+    grad.addColorStop(1, 'rgba(0, 229, 255, 0)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(beamX, 0, 90, groundY);
+
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(beamX, 0, 14, groundY);
+    ctx.restore();
+}
+
+function drawEffects() {
+    state.effects.forEach(ef => {
+        ctx.save();
+        const alpha = ef.timer / ef.maxTimer;
+        ctx.globalAlpha = alpha;
+
+        if (ef.type === 'areaSlash' || ef.type === 'singleHit') {
+            ctx.strokeStyle = ef.color;
+            ctx.lineWidth = ef.type === 'areaSlash' ? 8 : 4;
+            ctx.beginPath();
+            ctx.arc(ef.x, ef.y, (1 - alpha) * 45 + 15, 0, Math.PI * 2);
+            ctx.stroke();
+        } else if (ef.type === 'wavePillar') {
+            ctx.fillStyle = ef.color;
+            ctx.fillRect(ef.x - 22, ef.y - 160 * alpha, 44, 160 * alpha);
+        } else if (ef.type === 'soul') {
+            const rise = (1 - alpha) * 60;
+            ctx.fillStyle = '#e0f7fa';
+            ctx.beginPath();
+            ctx.arc(ef.x, ef.y - rise, 12, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        ctx.restore();
+    });
+}
+
+function drawOffscreenAlerts(W, groundY) {
+    // 画面左外に敵がいる場合の警告表示
+    const leftEnemy = state.enemies.some(e => e.x < state.cameraX);
+    if (leftEnemy) {
+        ctx.fillStyle = 'rgba(255, 23, 68, 0.85)';
+        ctx.beginPath();
+        ctx.moveTo(14, groundY - 40);
+        ctx.lineTo(34, groundY - 55);
+        ctx.lineTo(34, groundY - 25);
+        ctx.closePath();
+        ctx.fill();
+    }
+}
+
+// ==========================================
+// 12. HUD＆UIステータス同期
+// ==========================================
+function updateUI() {
+    const maxMoney = getMaxMoney();
+    document.getElementById('money-text').textContent = `${Math.floor(state.money)} / ${maxMoney} 円`;
+    document.getElementById('unit-count-text').textContent = `出撃数: ${state.allies.length} / ${MAX_ACTIVE_UNITS}`;
+
+    document.getElementById('enemy-castle-hud').textContent = `敵城 HP: ${Math.ceil(state.enemyCastleHp)} / ${state.enemyCastleMaxHp}`;
+    document.getElementById('ally-castle-hud').textContent = `にゃんこ城 HP: ${Math.ceil(state.allyCastleHp)} / ${state.allyCastleMaxHp}`;
+
+    // 働きネコボタン
+    const workerBtn = document.getElementById('worker-btn');
+    const upCost = getWorkerUpgradeCost();
+    document.getElementById('worker-lv-text').textContent = upCost === null ? 'Lv.MAX' : `Lv.${state.workerLevel}`;
+    document.getElementById('worker-cost-text').textContent = upCost === null ? 'MAX' : `${upCost}円`;
+    workerBtn.disabled = (upCost === null || state.money < upCost || state.gameOver);
+
+    // スロット状態更新
+    ALLY_UNITS.forEach((unit, idx) => {
+        const ui = slotElements[idx];
+        const cd = state.slotCooldowns[idx];
+        const canAfford = state.money >= unit.cost;
+
+        if (cd > 0) {
+            const pct = (cd / unit.cooldown) * 100;
+            ui.cdOverlay.style.height = `${pct}%`;
+            ui.cdBar.style.width = `${100 - pct}%`;
+            ui.el.classList.remove('ready');
+            ui.el.classList.add('locked');
+        } else {
+            ui.cdOverlay.style.height = '0%';
+            ui.cdBar.style.width = '100%';
+            if (canAfford && !state.gameOver) {
+                ui.el.classList.add('ready');
+                ui.el.classList.remove('locked');
+            } else {
+                ui.el.classList.remove('ready');
+                ui.el.classList.add('locked');
+            }
+        }
+    });
+
+    // にゃんこ砲ボタン更新
+    const cannonBtn = document.getElementById('cannon-btn');
+    const chargePct = Math.floor((state.cannonCharge / state.cannonMaxCharge) * 100);
+    document.getElementById('cannon-fill').style.height = `${chargePct}%`;
+
+    if (chargePct >= 100) {
+        cannonBtn.disabled = false;
+        cannonBtn.classList.add('charged');
+        document.getElementById('cannon-status-text').textContent = '発射OK！';
+    } else {
+        cannonBtn.disabled = true;
+        cannonBtn.classList.remove('charged');
+        document.getElementById('cannon-status-text').textContent = `充電 ${chargePct}%`;
+    }
+}
+
+// ==========================================
+// 13. 入力イベント（マウスドラッグ・タッチ・キーボード）
+// ==========================================
+canvasContainer.addEventListener('mousedown', e => {
+    state.isDragging = true;
+    state.dragStartX = e.clientX;
+    state.cameraStartX = state.cameraX;
+});
+
+window.addEventListener('mousemove', e => {
+    if (!state.isDragging) return;
+    const dx = e.clientX - state.dragStartX;
+    state.cameraX = state.cameraStartX - dx;
+    clampCamera();
+});
+
+window.addEventListener('mouseup', () => {
+    state.isDragging = false;
+});
+
+// タッチ操作対応
+canvasContainer.addEventListener('touchstart', e => {
+    if (e.touches.length === 1) {
+        state.isDragging = true;
+        state.dragStartX = e.touches[0].clientX;
+        state.cameraStartX = state.cameraX;
+    }
+}, { passive: true });
+
+window.addEventListener('touchmove', e => {
+    if (!state.isDragging || e.touches.length !== 1) return;
+    const dx = e.touches[0].clientX - state.dragStartX;
+    state.cameraX = state.cameraStartX - dx;
+    clampCamera();
+}, { passive: true });
+
+window.addEventListener('touchend', () => {
+    state.isDragging = false;
+});
+
+// カメラ移動ボタン
+document.getElementById('cam-left').addEventListener('click', () => {
+    state.cameraX -= 350;
+    clampCamera();
+});
+document.getElementById('cam-right').addEventListener('click', () => {
+    state.cameraX += 350;
+    clampCamera();
+});
+
+// キーボードショートカット (1〜0で出撃、Wで働きネコ、Spaceでにゃんこ砲、矢印でカメラ)
+window.addEventListener('keydown', e => {
+    if (e.key >= '1' && e.key <= '9') {
+        deployUnit(parseInt(e.key, 10) - 1);
+    } else if (e.key === '0') {
+        deployUnit(9);
+    } else if (e.key.toLowerCase() === 'w') {
+        upgradeWorker();
+    } else if (e.code === 'Space') {
+        e.preventDefault();
+        fireCatCannon();
+    } else if (e.key === 'ArrowLeft') {
+        state.cameraX -= 120;
+        clampCamera();
+    } else if (e.key === 'ArrowRight') {
+        state.cameraX += 120;
+        clampCamera();
+    }
+});
+
+// UIボタンイベント
+document.getElementById('worker-btn').addEventListener('click', upgradeWorker);
+document.getElementById('cannon-btn').addEventListener('click', fireCatCannon);
+document.getElementById('restart-btn').addEventListener('click', () => initStage(state.stageIndex));
+
+document.getElementById('stage-select').addEventListener('change', e => {
+    initStage(parseInt(e.target.value, 10));
+});
+
+document.getElementById('speed-btn').addEventListener('click', e => {
+    state.speedMultiplier = state.speedMultiplier === 1 ? 2 : 1;
+    e.target.textContent = `速度: ${state.speedMultiplier}x`;
+    e.target.classList.toggle('active', state.speedMultiplier === 2);
+});
+
+document.getElementById('pause-btn').addEventListener('click', e => {
+    state.paused = !state.paused;
+    e.target.textContent = state.paused ? '再開' : '一時停止';
+    e.target.classList.toggle('active', state.paused);
+});
+
+// ==========================================
+// 14. メインゲームループ（30FPS固定ステップ）
+// ==========================================
+let lastTime = 0;
+const STEP_MS = 1000 / 30;
+let accumulator = 0;
+
+function gameLoop(timestamp) {
+    if (!lastTime) lastTime = timestamp;
+    const delta = timestamp - lastTime;
+    lastTime = timestamp;
+    accumulator += delta;
+
+    while (accumulator >= STEP_MS) {
+        for (let s = 0; s < state.speedMultiplier; s++) {
+            updateSimulation();
+        }
+        accumulator -= STEP_MS;
+    }
+
+    render();
+    updateUI();
+    requestAnimationFrame(gameLoop);
+}
+
+// 起動処理
+window.onload = () => {
+    resizeCanvas();
+    buildSlotUI();
+    initStage(0);
+    requestAnimationFrame(gameLoop);
+};
+</script>
+</body>
+</html>
+
+
