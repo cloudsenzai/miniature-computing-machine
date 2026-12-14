@@ -1,2678 +1,3112 @@
-# 幽玄 - 日本の伝統芸術と美意識のアーカイブ
+# にゃんこ大戦争 - ネコ基地ロビー＆戦闘システム（ニャンピュータ搭載）
 
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>幽玄 YUGEN — 日本の伝統芸術と美意識のアーカイブ</title>
-  <!-- Google Fonts: 明朝体・筆文字・ゴシック体の読み込み -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500&family=Shippori+Mincho:wght@400;500;600;700&family=Yuji+Syuku&display=swap" rel="stylesheet">
-  <style>
-    /* ==========================================================================
-       CSS Variables & Japanese Traditional Color Palette (日本の伝統色)
-       ========================================================================== */
-    :root {
-      --color-washi: #F7F4EB;       /* 生成り・和紙色 */
-      --color-washi-dark: #EBE5D5;  /* 鳥の子色 */
-      --color-sumi: #1C1B19;        /* 墨色 */
-      --color-sumi-light: #4A4742;  /* 鈍色 */
-      --color-shu: #B8332A;         /* 朱色 */
-      --color-kin: #C5A059;         /* 金箔・山吹茶 */
-      --color-ai: #1E364D;          /* 藍色 */
-      --color-matcha: #536B4B;      /* 利休鼠・抹茶色 */
-      
-      --font-mincho: 'Shippori Mincho', serif;
-      --font-brush: 'Yuji Syuku', serif;
-      --font-gothic: 'Noto Sans JP', sans-serif;
-      
-      --transition-slow: 0.8s cubic-bezier(0.22, 1, 0.36, 1);
-      --transition-med: 0.4s cubic-bezier(0.25, 1, 0.5, 1);
-    }
-
-    /* ==========================================================================
-       Reset & Base Styles
-       ========================================================================== */
-    * {
-      margin: 0;
-      padding: 0;
-      box-sizing: border-box;
-    }
-
-    html {
-      scroll-behavior: smooth;
-      font-size: 16px;
-      background-color: var(--color-washi);
-      color: var(--color-sumi);
-    }
-
-    body {
-      font-family: var(--font-mincho);
-      line-height: 2.0;
-      overflow-x: hidden;
-      position: relative;
-      /* 和紙の微細な質感をCSSグラデーションとノイズ風パターンで表現 */
-      background-image: 
-        radial-gradient(rgba(28, 27, 25, 0.03) 1px, transparent 0),
-        radial-gradient(rgba(197, 160, 89, 0.04) 1px, transparent 0);
-      background-size: 24px 24px;
-      background-position: 0 0, 12px 12px;
-    }
-
-    /* 背景アニメーション用キャンバス（金箔・桜吹雪のパーティクル） */
-    #ambient-canvas {
-      position: fixed;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 100%;
-      pointer-events: none;
-      z-index: 1;
-    }
-
-    /* 縦書きユーティリティ */
-    .tategaki {
-      writing-mode: vertical-rl;
-      text-orientation: upright;
-    }
-
-    /* ==========================================================================
-       Navigation & Site Search (ヘッダー＆サイト内検索)
-       ========================================================================== */
-    header {
-      position: fixed;
-      top: 0;
-      left: 0;
-      width: 100%;
-      padding: 1.1rem 2.5rem;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 1.5rem;
-      z-index: 100;
-      transition: background-color 0.4s ease, padding 0.4s ease, box-shadow 0.4s ease;
-    }
-
-    header.scrolled {
-      background-color: rgba(247, 244, 235, 0.95);
-      backdrop-filter: blur(8px);
-      padding: 0.85rem 2.5rem;
-      box-shadow: 0 2px 20px rgba(28, 27, 25, 0.06);
-    }
-
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 0.8rem;
-      text-decoration: none;
-      color: var(--color-sumi);
-      flex-shrink: 0;
-    }
-
-    .brand-hanko {
-      width: 34px;
-      height: 34px;
-      border: 2px solid var(--color-shu);
-      color: var(--color-shu);
-      font-family: var(--font-brush);
-      font-size: 0.95rem;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      line-height: 1;
-      border-radius: 3px;
-      transform: rotate(-3deg);
-    }
-
-    .brand-title {
-      font-size: 1.3rem;
-      font-weight: 700;
-      letter-spacing: 0.25em;
-    }
-
-    .header-right {
-      display: flex;
-      align-items: center;
-      gap: 1.6rem;
-    }
-
-    nav ul {
-      display: flex;
-      list-style: none;
-      gap: 1.5rem;
-    }
-
-    nav a {
-      text-decoration: none;
-      color: var(--color-sumi);
-      font-size: 0.92rem;
-      letter-spacing: 0.14em;
-      position: relative;
-      padding-bottom: 4px;
-      transition: color 0.3s ease;
-      white-space: nowrap;
-    }
-
-    nav a::after {
-      content: '';
-      position: absolute;
-      bottom: 0;
-      left: 0;
-      width: 0%;
-      height: 1px;
-      background-color: var(--color-shu);
-      transition: width 0.3s ease;
-    }
-
-    nav a:hover {
-      color: var(--color-shu);
-    }
-
-    nav a:hover::after {
-      width: 100%;
-    }
-
-    /* サイト内検索ボックス */
-    .site-search-wrap {
-      position: relative;
-      display: flex;
-      align-items: center;
-      background: rgba(255, 255, 255, 0.78);
-      border: 1px solid rgba(28, 27, 25, 0.25);
-      padding: 0.3rem 0.75rem;
-      border-radius: 2px;
-      transition: border-color 0.3s ease, background-color 0.3s ease;
-    }
-
-    .site-search-wrap:focus-within {
-      border-color: var(--color-shu);
-      background: #FFFFFF;
-    }
-
-    .search-icon {
-      width: 15px;
-      height: 15px;
-      color: var(--color-sumi-light);
-      flex-shrink: 0;
-      margin-right: 0.45rem;
-    }
-
-    #site-search-input {
-      border: none;
-      background: transparent;
-      font-family: var(--font-mincho);
-      font-size: 0.88rem;
-      color: var(--color-sumi);
-      width: 160px;
-      outline: none;
-      letter-spacing: 0.08em;
-    }
-
-    #site-search-input::placeholder {
-      color: rgba(74, 71, 66, 0.65);
-    }
-
-    #site-search-clear {
-      border: none;
-      background: transparent;
-      color: var(--color-sumi-light);
-      font-size: 1.1rem;
-      line-height: 1;
-      cursor: pointer;
-      padding: 0 0.2rem;
-      display: none;
-    }
-
-    #site-search-clear.visible {
-      display: inline-block;
-    }
-
-    #site-search-clear:hover {
-      color: var(--color-shu);
-    }
-
-    /* 検索結果ステータスバー（検索中のみ表示） */
-    .search-status-bar {
-      position: fixed;
-      top: 68px;
-      left: 0;
-      width: 100%;
-      background: rgba(28, 27, 25, 0.92);
-      color: var(--color-washi);
-      z-index: 95;
-      padding: 0.75rem 2rem;
-      display: none;
-      justify-content: center;
-      align-items: center;
-      gap: 1.5rem;
-      font-size: 0.9rem;
-      letter-spacing: 0.12em;
-      border-bottom: 1px solid var(--color-kin);
-    }
-
-    .search-status-bar.active {
-      display: flex;
-      flex-wrap: wrap;
-    }
-
-    .search-status-count strong {
-      color: var(--color-kin);
-      font-weight: 600;
-    }
-
-    .search-reset-link {
-      background: transparent;
-      border: 1px solid var(--color-kin);
-      color: var(--color-kin);
-      font-family: var(--font-mincho);
-      font-size: 0.8rem;
-      padding: 0.25rem 0.9rem;
-      cursor: pointer;
-      letter-spacing: 0.1em;
-      transition: all 0.25s ease;
-    }
-
-    .search-reset-link:hover {
-      background: var(--color-kin);
-      color: var(--color-sumi);
-    }
-
-    /* 検索ヒット強調・非該当要素の制御 */
-    mark.search-highlight {
-      background-color: rgba(197, 160, 89, 0.38);
-      color: inherit;
-      padding: 0 2px;
-      border-bottom: 1px solid var(--color-shu);
-    }
-
-    .search-hidden {
-      display: none !important;
-    }
-
-    .no-search-results {
-      text-align: center;
-      padding: 4rem 2rem;
-      background: rgba(255, 255, 255, 0.65);
-      border: 1px dashed rgba(28, 27, 25, 0.25);
-      max-width: 680px;
-      margin: 2rem auto;
-      display: none;
-    }
-
-    .no-search-results.visible {
-      display: block;
-    }
-
-    .no-search-results p {
-      font-size: 1.05rem;
-      margin-bottom: 1.2rem;
-      color: var(--color-sumi);
-    }
-
-    /* 隠し秘伝アーカイブ（特別検索ヒット時表示） */
-    .secret-archive-panel {
-      display: none;
-      max-width: 820px;
-      margin: 7.5rem auto 3rem;
-      padding: 3.5rem 2.5rem;
-      background: rgba(255, 255, 255, 0.92);
-      border: 2px solid var(--color-kin);
-      box-shadow: 0 20px 50px rgba(28, 27, 25, 0.15);
-      text-align: center;
-      position: relative;
-      z-index: 10;
-    }
-
-    .secret-archive-panel.visible {
-      display: block;
-    }
-
-    .secret-badge {
-      display: inline-block;
-      border: 1px solid var(--color-shu);
-      color: var(--color-shu);
-      font-size: 0.8rem;
-      padding: 0.2rem 1rem;
-      letter-spacing: 0.25em;
-      margin-bottom: 1rem;
-    }
-
-    .secret-title {
-      font-family: var(--font-brush);
-      font-size: clamp(1.8rem, 4vw, 2.6rem);
-      color: var(--color-sumi);
-      letter-spacing: 0.2em;
-      margin-bottom: 1rem;
-    }
-
-    .secret-desc {
-      font-size: 0.98rem;
-      color: var(--color-sumi-light);
-      max-width: 620px;
-      margin: 0 auto 2rem;
-      line-height: 2;
-    }
-
-    .secret-video-wrap {
-      margin: 0 auto 2rem;
-    }
-
-    .secret-symbol-card {
-      max-width: 480px;
-      margin: 0 auto 2rem;
-      padding: 2rem;
-      background: var(--color-washi);
-      border: 1px solid rgba(197, 160, 89, 0.5);
-    }
-
-    .secret-symbol-char {
-      font-family: var(--font-mincho);
-      font-size: 4.5rem;
-      line-height: 1.1;
-      color: var(--color-shu);
-      margin-bottom: 0.5rem;
-    }
-
-    .secret-symbol-caption {
-      font-size: 0.9rem;
-      color: var(--color-sumi-light);
-      letter-spacing: 0.12em;
-    }
-
-    .secret-actions {
-      display: flex;
-      justify-content: center;
-      flex-wrap: wrap;
-      gap: 1rem;
-    }
-
-    /* ==========================================================================
-       Hero Section (メインビジュアル)
-       ========================================================================== */
-    .hero {
-      position: relative;
-      height: 100vh;
-      min-height: 680px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      overflow: hidden;
-      z-index: 2;
-    }
-
-    .hero-bg {
-      position: absolute;
-      inset: 0;
-      z-index: -1;
-    }
-
-    .hero-bg img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      filter: brightness(0.7) contrast(1.05);
-      transform: scale(1.05);
-      animation: slowZoom 24s infinite alternate ease-in-out;
-    }
-
-    @keyframes slowZoom {
-      0% { transform: scale(1.02); }
-      100% { transform: scale(1.1); }
-    }
-
-    .hero-overlay {
-      position: absolute;
-      inset: 0;
-      background: linear-gradient(
-        to bottom,
-        rgba(28, 27, 25, 0.38) 0%,
-        rgba(28, 27, 25, 0.22) 50%,
-        var(--color-washi) 100%
-      );
-    }
-
-    .hero-content {
-      display: flex;
-      flex-direction: row-reverse;
-      align-items: flex-start;
-      gap: 3rem;
-      color: #FFFFFF;
-      text-shadow: 0 4px 20px rgba(0, 0, 0, 0.55);
-      padding: 2rem;
-      z-index: 3;
-    }
-
-    .hero-main-copy {
-      font-family: var(--font-brush);
-      font-size: clamp(2.4rem, 5vw, 4.2rem);
-      letter-spacing: 0.35em;
-      line-height: 1.4;
-      height: 55vh;
-      max-height: 460px;
-    }
-
-    .hero-sub-copy {
-      font-family: var(--font-mincho);
-      font-size: clamp(0.95rem, 1.5vw, 1.15rem);
-      letter-spacing: 0.25em;
-      line-height: 2.2;
-      height: 52vh;
-      max-height: 440px;
-      opacity: 0.94;
-      padding-top: 2rem;
-    }
-
-    .scroll-indicator {
-      position: absolute;
-      bottom: 2.5rem;
-      left: 50%;
-      transform: translateX(-50%);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 0.5rem;
-      color: var(--color-sumi);
-      font-size: 0.8rem;
-      letter-spacing: 0.2em;
-      z-index: 3;
-    }
-
-    .scroll-line {
-      width: 1px;
-      height: 48px;
-      background: linear-gradient(to bottom, var(--color-sumi), transparent);
-      animation: scrollPulse 2s infinite;
-    }
-
-    @keyframes scrollPulse {
-      0% { transform: scaleY(0); transform-origin: top; }
-      50% { transform: scaleY(1); transform-origin: top; }
-      51% { transform: scaleY(1); transform-origin: bottom; }
-      100% { transform: scaleY(0); transform-origin: bottom; }
-    }
-
-    /* ==========================================================================
-       Section Common Layout & Prologue (序章)
-       ========================================================================== */
-    section {
-      position: relative;
-      z-index: 2;
-      padding: 6.5rem 2rem;
-      max-width: 1240px;
-      margin: 0 auto;
-    }
-
-    .section-header {
-      text-align: center;
-      margin-bottom: 4rem;
-    }
-
-    .section-en {
-      display: block;
-      font-family: var(--font-gothic);
-      font-size: 0.75rem;
-      letter-spacing: 0.35em;
-      color: var(--color-shu);
-      text-transform: uppercase;
-      margin-bottom: 0.6rem;
-    }
-
-    .section-title {
-      font-size: clamp(1.8rem, 3.2vw, 2.5rem);
-      font-weight: 600;
-      letter-spacing: 0.2em;
-      position: relative;
-      display: inline-block;
-      padding-bottom: 1rem;
-    }
-
-    .section-title::after {
-      content: '';
-      position: absolute;
-      bottom: 0;
-      left: 50%;
-      transform: translateX(-50%);
-      width: 40px;
-      height: 2px;
-      background-color: var(--color-kin);
-    }
-
-    .section-lead {
-      max-width: 780px;
-      margin: 1.8rem auto 0;
-      font-size: 1rem;
-      color: var(--color-sumi-light);
-      line-height: 2.1;
-      text-align: justify;
-    }
-
-    /* 序章（プロローグ）特別レイアウト */
-    .prologue-box {
-      max-width: 860px;
-      margin: 0 auto;
-      background: rgba(255, 255, 255, 0.65);
-      border-top: 1px solid var(--color-kin);
-      border-bottom: 1px solid var(--color-kin);
-      padding: 4rem 3.5rem;
-      position: relative;
-    }
-
-    .prologue-box::before,
-    .prologue-box::after {
-      content: '❖';
-      position: absolute;
-      left: 50%;
-      transform: translateX(-50%);
-      color: var(--color-kin);
-      background: var(--color-washi);
-      padding: 0 1rem;
-      font-size: 1rem;
-    }
-
-    .prologue-box::before { top: -0.8rem; }
-    .prologue-box::after { bottom: -0.8rem; }
-
-    .prologue-heading {
-      text-align: center;
-      font-size: 1.5rem;
-      font-weight: 600;
-      letter-spacing: 0.25em;
-      margin-bottom: 2.2rem;
-      color: var(--color-sumi);
-    }
-
-    .prologue-paragraphs p {
-      font-size: 1.02rem;
-      line-height: 2.25;
-      color: var(--color-sumi);
-      margin-bottom: 1.6rem;
-      text-align: justify;
-    }
-
-    .prologue-paragraphs p:last-child {
-      margin-bottom: 0;
-    }
-
-    /* スクロール出現アニメーション */
-    .reveal {
-      opacity: 0;
-      transform: translateY(35px);
-      transition: opacity var(--transition-slow), transform var(--transition-slow);
-    }
-
-    .reveal.active {
-      opacity: 1;
-      transform: translateY(0);
-    }
-
-    /* ==========================================================================
-       Philosophy Section (美意識：侘び・寂び・幽玄・間・自然)
-       ========================================================================== */
-    .philosophy-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-      gap: 2.2rem;
-    }
-
-    .philosophy-card {
-      background: rgba(255, 255, 255, 0.72);
-      border: 1px solid rgba(197, 160, 89, 0.35);
-      padding: 2.8rem 2.2rem;
-      position: relative;
-      transition: transform var(--transition-med), box-shadow var(--transition-med);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      text-align: center;
-    }
-
-    .philosophy-card::before {
-      content: '';
-      position: absolute;
-      inset: 6px;
-      border: 1px solid rgba(28, 27, 25, 0.08);
-      pointer-events: none;
-    }
-
-    .philosophy-card:hover {
-      transform: translateY(-6px);
-      box-shadow: 0 15px 35px rgba(28, 27, 25, 0.08);
-    }
-
-    .kanji-symbol {
-      font-family: var(--font-brush);
-      font-size: 3.2rem;
-      color: var(--color-sumi);
-      margin-bottom: 0.4rem;
-      line-height: 1.2;
-    }
-
-    .kanji-reading {
-      font-size: 0.85rem;
-      color: var(--color-shu);
-      letter-spacing: 0.25em;
-      margin-bottom: 1.4rem;
-    }
-
-    .philosophy-desc {
-      font-size: 0.94rem;
-      color: var(--color-sumi-light);
-      text-align: justify;
-      line-height: 2.0;
-      margin-bottom: 1rem;
-    }
-
-    .philosophy-quote {
-      margin-top: auto;
-      padding-top: 1rem;
-      border-top: 1px dashed rgba(197, 160, 89, 0.4);
-      font-size: 0.84rem;
-      color: var(--color-sumi);
-      font-style: italic;
-      width: 100%;
-    }
-
-    /* ==========================================================================
-       Arts Gallery Section (六大芸術アーカイブ & フィルター)
-       ========================================================================== */
-    .filter-bar {
-      display: flex;
-      justify-content: center;
-      flex-wrap: wrap;
-      gap: 0.8rem;
-      margin-bottom: 3.5rem;
-    }
-
-    .filter-btn {
-      background: transparent;
-      border: 1px solid rgba(28, 27, 25, 0.25);
-      color: var(--color-sumi);
-      font-family: var(--font-mincho);
-      font-size: 0.95rem;
-      padding: 0.6rem 1.5rem;
-      cursor: pointer;
-      letter-spacing: 0.15em;
-      transition: all 0.3s ease;
-    }
-
-    .filter-btn:hover,
-    .filter-btn.active {
-      background-color: var(--color-sumi);
-      color: var(--color-washi);
-      border-color: var(--color-sumi);
-    }
-
-    .arts-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
-      gap: 2.5rem;
-    }
-
-    .art-card {
-      background: #FFFFFF;
-      border: 1px solid rgba(28, 27, 25, 0.1);
-      overflow: hidden;
-      cursor: pointer;
-      transition: transform var(--transition-med), box-shadow var(--transition-med);
-      display: flex;
-      flex-direction: column;
-    }
-
-    .art-card.hidden {
-      display: none;
-    }
-
-    .art-card:hover {
-      transform: translateY(-8px);
-      box-shadow: 0 20px 40px rgba(28, 27, 25, 0.12);
-    }
-
-    .art-img-wrap {
-      position: relative;
-      width: 100%;
-      height: 250px;
-      overflow: hidden;
-      background-color: var(--color-sumi);
-    }
-
-    .art-img-wrap img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      transition: transform 0.8s ease;
-    }
-
-    .art-card:hover .art-img-wrap img {
-      transform: scale(1.08);
-    }
-
-    .art-tag {
-      position: absolute;
-      top: 1rem;
-      right: 1rem;
-      background: rgba(28, 27, 25, 0.85);
-      color: var(--color-washi);
-      font-size: 0.78rem;
-      padding: 0.3rem 0.8rem;
-      letter-spacing: 0.15em;
-    }
-
-    .art-body {
-      padding: 2rem;
-      flex-grow: 1;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-    }
-
-    .art-title {
-      font-size: 1.4rem;
-      font-weight: 600;
-      margin-bottom: 0.4rem;
-      letter-spacing: 0.12em;
-    }
-
-    .art-subtitle {
-      font-size: 0.82rem;
-      color: var(--color-shu);
-      letter-spacing: 0.15em;
-      margin-bottom: 1.1rem;
-    }
-
-    .art-excerpt {
-      font-size: 0.93rem;
-      color: var(--color-sumi-light);
-      line-height: 1.95;
-      text-align: justify;
-      margin-bottom: 1.6rem;
-    }
-
-    .art-more {
-      align-self: flex-end;
-      font-size: 0.88rem;
-      color: var(--color-sumi);
-      letter-spacing: 0.15em;
-      display: inline-flex;
-      align-items: center;
-      gap: 0.5rem;
-      border-bottom: 1px solid var(--color-kin);
-      padding-bottom: 2px;
-    }
-
-    /* ==========================================================================
-       Interactive Studio: Digital Calligraphy (書道体験キャンバス)
-       ========================================================================== */
-    .studio-section {
-      background-color: var(--color-washi-dark);
-      max-width: 100%;
-      padding: 6.5rem 2rem;
-      border-top: 1px solid rgba(197, 160, 89, 0.35);
-      border-bottom: 1px solid rgba(197, 160, 89, 0.35);
-    }
-
-    .studio-container {
-      max-width: 960px;
-      margin: 0 auto;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-    }
-
-    .studio-desc {
-      text-align: justify;
-      max-width: 740px;
-      margin-bottom: 2.2rem;
-      color: var(--color-sumi-light);
-      font-size: 0.98rem;
-      line-height: 2.05;
-    }
-
-    .calligraphy-board-wrap {
-      position: relative;
-      width: 100%;
-      max-width: 740px;
-      background: #FCFBF7;
-      box-shadow: 0 12px 35px rgba(28, 27, 25, 0.12), inset 0 0 40px rgba(235, 229, 213, 0.6);
-      border: 8px solid #3A3228;
-      border-radius: 2px;
-      overflow: hidden;
-    }
-
-    /* 落款（赤い印章）風装飾 */
-    .board-hanko {
-      position: absolute;
-      bottom: 18px;
-      left: 22px;
-      border: 2px solid var(--color-shu);
-      color: var(--color-shu);
-      font-family: var(--font-brush);
-      padding: 4px 6px;
-      font-size: 0.85rem;
-      line-height: 1.1;
-      pointer-events: none;
-      opacity: 0.85;
-      user-select: none;
-    }
-
-    #shodo-canvas {
-      display: block;
-      width: 100%;
-      height: 400px;
-      cursor: crosshair;
-      touch-action: none;
-    }
-
-    .studio-controls {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      align-items: center;
-      gap: 1.2rem;
-      margin-top: 1.8rem;
-    }
-
-    .control-group {
-      display: flex;
-      align-items: center;
-      gap: 0.6rem;
-      background: rgba(255, 255, 255, 0.7);
-      padding: 0.5rem 1rem;
-      border: 1px solid rgba(28, 27, 25, 0.15);
-    }
-
-    .control-label {
-      font-size: 0.85rem;
-      letter-spacing: 0.1em;
-    }
-
-    .ink-swatch {
-      width: 24px;
-      height: 24px;
-      border-radius: 50%;
-      border: 2px solid transparent;
-      cursor: pointer;
-      transition: transform 0.2s;
-    }
-
-    .ink-swatch.active {
-      border-color: var(--color-kin);
-      transform: scale(1.2);
-    }
-
-    .brush-size-btn {
-      background: transparent;
-      border: 1px solid rgba(28, 27, 25, 0.2);
-      padding: 0.25rem 0.7rem;
-      font-family: var(--font-mincho);
-      font-size: 0.85rem;
-      cursor: pointer;
-    }
-
-    .brush-size-btn.active {
-      background: var(--color-sumi);
-      color: #FFF;
-    }
-
-    .action-btn {
-      background: var(--color-sumi);
-      color: var(--color-washi);
-      border: none;
-      padding: 0.65rem 1.5rem;
-      font-family: var(--font-mincho);
-      font-size: 0.9rem;
-      letter-spacing: 0.15em;
-      cursor: pointer;
-      transition: background 0.3s;
-      text-decoration: none;
-      display: inline-block;
-    }
-
-    .action-btn:hover {
-      background: var(--color-shu);
-    }
-
-    .action-btn.secondary {
-      background: transparent;
-      color: var(--color-sumi);
-      border: 1px solid var(--color-sumi);
-    }
-
-    .action-btn.secondary:hover {
-      background: var(--color-sumi);
-      color: var(--color-washi);
-    }
-
-    /* ==========================================================================
-       Seasonal Colors Section (日本の伝統色と季節の移ろい)
-       ========================================================================== */
-    .seasons-wrap {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-      gap: 1.8rem;
-    }
-
-    .season-panel {
-      padding: 2.5rem 2rem;
-      color: #FFF;
-      position: relative;
-      overflow: hidden;
-      min-height: 310px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      transition: transform 0.4s ease;
-    }
-
-    .season-panel:hover {
-      transform: translateY(-5px);
-    }
-
-    .season-panel h3 {
-      font-size: 1.55rem;
-      letter-spacing: 0.2em;
-      margin-bottom: 0.3rem;
-    }
-
-    .season-panel .color-name {
-      font-size: 0.85rem;
-      opacity: 0.88;
-      letter-spacing: 0.15em;
-      margin-bottom: 1.2rem;
-      display: block;
-    }
-
-    .season-panel p {
-      font-size: 0.92rem;
-      line-height: 1.95;
-      opacity: 0.96;
-      text-align: justify;
-    }
-
-    /* ==========================================================================
-       Yugendo Museum Shop Section (幽玄堂 — 特別頒布室・架空ショップ)
-       ========================================================================== */
-    .shop-notice-banner {
-      max-width: 880px;
-      margin: 0 auto 3.5rem;
-      padding: 1.4rem 2rem;
-      background: rgba(255, 255, 255, 0.85);
-      border: 1px solid var(--color-shu);
-      border-left: 5px solid var(--color-shu);
-      display: flex;
-      flex-direction: column;
-      gap: 0.4rem;
-    }
-
-    .shop-notice-title {
-      font-weight: 700;
-      color: var(--color-shu);
-      font-size: 0.98rem;
-      letter-spacing: 0.15em;
-    }
-
-    .shop-notice-text {
-      font-size: 0.9rem;
-      color: var(--color-sumi-light);
-      line-height: 1.85;
-    }
-
-    .shop-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
-      gap: 2.5rem;
-    }
-
-    .shop-card {
-      background: #FFFFFF;
-      border: 1px solid rgba(197, 160, 89, 0.45);
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-      transition: transform var(--transition-med), box-shadow var(--transition-med);
-      position: relative;
-    }
-
-    .shop-card:hover {
-      transform: translateY(-6px);
-      box-shadow: 0 18px 38px rgba(28, 27, 25, 0.1);
-    }
-
-    .shop-img-wrap {
-      position: relative;
-      height: 230px;
-      background: var(--color-sumi);
-      overflow: hidden;
-    }
-
-    .shop-img-wrap img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      transition: transform 0.8s ease;
-    }
-
-    .shop-card:hover .shop-img-wrap img {
-      transform: scale(1.06);
-    }
-
-    .shop-status-badge {
-      position: absolute;
-      top: 1rem;
-      left: 1rem;
-      background: var(--color-shu);
-      color: #FFF;
-      font-size: 0.75rem;
-      padding: 0.25rem 0.75rem;
-      letter-spacing: 0.15em;
-    }
-
-    .shop-body {
-      padding: 1.8rem;
-      flex-grow: 1;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-    }
-
-    .shop-item-title {
-      font-size: 1.25rem;
-      font-weight: 600;
-      letter-spacing: 0.1em;
-      margin-bottom: 0.3rem;
-    }
-
-    .shop-item-spec {
-      font-size: 0.8rem;
-      color: var(--color-sumi-light);
-      letter-spacing: 0.1em;
-      margin-bottom: 1rem;
-    }
-
-    .shop-item-desc {
-      font-size: 0.9rem;
-      color: var(--color-sumi-light);
-      line-height: 1.9;
-      text-align: justify;
-      margin-bottom: 1.4rem;
-    }
-
-    .shop-price-box {
-      background: var(--color-washi);
-      border: 1px dashed rgba(197, 160, 89, 0.6);
-      padding: 1rem 1.2rem;
-      margin-bottom: 1.2rem;
-    }
-
-    .shop-market-ref {
-      font-size: 0.78rem;
-      color: var(--color-sumi-light);
-      text-decoration: line-through;
-      display: block;
-      margin-bottom: 0.2rem;
-    }
-
-    .shop-absurd-price {
-      font-size: 1.35rem;
-      font-weight: 700;
-      color: var(--color-shu);
-      letter-spacing: 0.06em;
-      display: block;
-      line-height: 1.35;
-    }
-
-    .shop-price-note {
-      font-size: 0.75rem;
-      color: var(--color-sumi-light);
-      display: block;
-      margin-top: 0.25rem;
-    }
-
-    .shop-card-actions {
-      display: flex;
-      gap: 0.7rem;
-    }
-
-    .shop-btn-estimate {
-      flex: 1;
-      background: var(--color-sumi);
-      color: var(--color-washi);
-      border: none;
-      padding: 0.7rem 1rem;
-      font-family: var(--font-mincho);
-      font-size: 0.85rem;
-      letter-spacing: 0.12em;
-      cursor: pointer;
-      transition: background 0.3s;
-    }
-
-    .shop-btn-estimate:hover {
-      background: var(--color-kin);
-      color: var(--color-sumi);
-    }
-
-    .shop-btn-disabled {
-      background: #E5E0D5;
-      color: #888278;
-      border: 1px solid #CFC8B8;
-      padding: 0.7rem 0.9rem;
-      font-family: var(--font-mincho);
-      font-size: 0.82rem;
-      letter-spacing: 0.1em;
-      cursor: not-allowed;
-    }
-
-    /* 閲覧専用・参考価格試算目録パネル */
-    .ledger-panel {
-      margin-top: 3.5rem;
-      background: rgba(255, 255, 255, 0.92);
-      border: 1px solid var(--color-kin);
-      padding: 2.5rem;
-    }
-
-    .ledger-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 1rem;
-      border-bottom: 1px solid rgba(28, 27, 25, 0.15);
-      padding-bottom: 1rem;
-      margin-bottom: 1.5rem;
-    }
-
-    .ledger-header h3 {
-      font-size: 1.3rem;
-      letter-spacing: 0.15em;
-    }
-
-    .ledger-list {
-      list-style: none;
-      margin-bottom: 1.5rem;
-    }
-
-    .ledger-list li {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 0.8rem;
-      padding: 0.85rem 0;
-      border-bottom: 1px dashed rgba(28, 27, 25, 0.12);
-      font-size: 0.95rem;
-    }
-
-    .ledger-remove-btn {
-      background: transparent;
-      border: 1px solid rgba(28, 27, 25, 0.25);
-      color: var(--color-sumi-light);
-      font-family: var(--font-mincho);
-      font-size: 0.78rem;
-      padding: 0.2rem 0.6rem;
-      cursor: pointer;
-    }
-
-    .ledger-remove-btn:hover {
-      border-color: var(--color-shu);
-      color: var(--color-shu);
-    }
-
-    .ledger-summary {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 1.5rem;
-      background: var(--color-washi);
-      padding: 1.5rem;
-    }
-
-    .ledger-total-label {
-      font-size: 0.9rem;
-      color: var(--color-sumi-light);
-      display: block;
-    }
-
-    .ledger-total-amount {
-      font-size: 1.65rem;
-      font-weight: 700;
-      color: var(--color-shu);
-      letter-spacing: 0.08em;
-    }
-
-    .ledger-checkout-btn {
-      background: #9E988E;
-      color: #FFF;
-      border: none;
-      padding: 0.85rem 1.8rem;
-      font-family: var(--font-mincho);
-      font-size: 0.92rem;
-      letter-spacing: 0.15em;
-      cursor: not-allowed;
-    }
-
-    /* ==========================================================================
-       Modal (詳細解説モーダル)
-       ========================================================================== */
-    .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(28, 27, 25, 0.8);
-      backdrop-filter: blur(4px);
-      z-index: 1000;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 1.5rem;
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.35s ease;
-    }
-
-    .modal-backdrop.open {
-      opacity: 1;
-      pointer-events: auto;
-    }
-
-    .modal-content {
-      background: var(--color-washi);
-      max-width: 880px;
-      width: 100%;
-      max-height: 90vh;
-      overflow-y: auto;
-      border: 1px solid var(--color-kin);
-      position: relative;
-      transform: translateY(20px);
-      transition: transform 0.35s ease;
-    }
-
-    .modal-backdrop.open .modal-content {
-      transform: translateY(0);
-    }
-
-    .modal-close {
-      position: absolute;
-      top: 1rem;
-      right: 1rem;
-      width: 42px;
-      height: 42px;
-      background: rgba(28, 27, 25, 0.85);
-      color: #FFF;
-      border: none;
-      font-size: 1.5rem;
-      cursor: pointer;
-      z-index: 10;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      transition: background 0.3s;
-    }
-
-    .modal-close:hover {
-      background: var(--color-shu);
-    }
-
-    .modal-hero {
-      width: 100%;
-      height: 320px;
-      object-fit: cover;
-    }
-
-    .modal-body {
-      padding: 2.8rem;
-    }
-
-    .modal-category {
-      color: var(--color-shu);
-      font-size: 0.85rem;
-      letter-spacing: 0.2em;
-      display: block;
-      margin-bottom: 0.4rem;
-    }
-
-    .modal-title {
-      font-size: 1.95rem;
-      margin-bottom: 1.5rem;
-      letter-spacing: 0.15em;
-    }
-
-    .modal-section-block {
-      margin-bottom: 1.8rem;
-    }
-
-    .modal-section-block h4 {
-      font-size: 1.05rem;
-      color: var(--color-sumi);
-      border-bottom: 1px solid rgba(197, 160, 89, 0.45);
-      padding-bottom: 0.4rem;
-      margin-bottom: 0.9rem;
-      letter-spacing: 0.12em;
-    }
-
-    .modal-text {
-      font-size: 0.98rem;
-      color: var(--color-sumi);
-      margin-bottom: 1.2rem;
-      line-height: 2.1;
-      text-align: justify;
-    }
-
-    .modal-highlights {
-      background: rgba(255, 255, 255, 0.78);
-      border-left: 3px solid var(--color-kin);
-      padding: 1.4rem 1.8rem;
-    }
-
-    .modal-highlights h4 {
-      font-size: 1rem;
-      margin-bottom: 0.8rem;
-      color: var(--color-sumi);
-      letter-spacing: 0.12em;
-    }
-
-    .modal-highlights ul {
-      padding-left: 1.3rem;
-      font-size: 0.94rem;
-      color: var(--color-sumi-light);
-      line-height: 1.95;
-    }
-
-    .modal-highlights li {
-      margin-bottom: 0.6rem;
-    }
-
-    /* カスタムメッセージトースト（alertの代替） */
-    .toast {
-      position: fixed;
-      bottom: 2rem;
-      right: 2rem;
-      background: var(--color-sumi);
-      color: var(--color-washi);
-      padding: 0.9rem 1.6rem;
-      border-left: 4px solid var(--color-kin);
-      font-size: 0.9rem;
-      letter-spacing: 0.1em;
-      z-index: 2000;
-      opacity: 0;
-      transform: translateY(15px);
-      pointer-events: none;
-      transition: all 0.3s ease;
-      max-width: 90vw;
-    }
-
-    .toast.show {
-      opacity: 1;
-      transform: translateY(0);
-    }
-
-    /* ==========================================================================
-       Footer
-       ========================================================================== */
-    footer {
-      position: relative;
-      z-index: 2;
-      background: var(--color-sumi);
-      color: var(--color-washi);
-      text-align: center;
-      padding: 4.5rem 2rem;
-    }
-
-    .footer-logo {
-      font-family: var(--font-brush);
-      font-size: 2rem;
-      letter-spacing: 0.3em;
-      margin-bottom: 1.2rem;
-      color: var(--color-kin);
-    }
-
-    .footer-note {
-      max-width: 680px;
-      margin: 0 auto;
-      font-size: 0.88rem;
-      line-height: 2;
-      opacity: 0.82;
-      letter-spacing: 0.12em;
-    }
-
-    /* ==========================================================================
-       Responsive Design (モバイル・タブレット対応)
-       ========================================================================== */
-    @media (max-width: 1060px) {
-      header {
-        flex-wrap: wrap;
-        padding: 0.9rem 1.2rem;
-        gap: 0.8rem;
-      }
-      header.scrolled {
-        padding: 0.75rem 1.2rem;
-      }
-      .header-right {
-        width: 100%;
-        justify-content: space-between;
-        gap: 0.8rem;
-      }
-      nav ul {
-        gap: 0.75rem;
-      }
-      nav a {
-        font-size: 0.8rem;
-        letter-spacing: 0.04em;
-      }
-      #site-search-input {
-        width: 120px;
-        font-size: 0.82rem;
-      }
-      .search-status-bar {
-        top: 96px;
-      }
-    }
-
-    @media (max-width: 600px) {
-      .hero-content {
-        gap: 1.2rem;
-        padding: 1rem;
-      }
-      .hero-main-copy {
-        height: 48vh;
-        letter-spacing: 0.2em;
-      }
-      .hero-sub-copy {
-        height: 46vh;
-        letter-spacing: 0.12em;
-        padding-top: 1rem;
-      }
-      section {
-        padding: 4.5rem 1.2rem;
-      }
-      .prologue-box {
-        padding: 2.5rem 1.5rem;
-      }
-      .arts-grid,
-      .shop-grid {
-        grid-template-columns: 1fr;
-      }
-      #shodo-canvas {
-        height: 300px;
-      }
-      .modal-body {
-        padding: 1.6rem;
-      }
-      .ledger-panel {
-        padding: 1.5rem;
-      }
-    }
-  </style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>にゃんこ大戦争 - ネコ基地ロビー＆戦闘システム</title>
+    <style>
+        :root {
+            --gold: #ffcc00;
+            --gold-dark: #cc9900;
+            --blue: #00aaff;
+            --red: #ff3333;
+            --panel-bg: rgba(20, 20, 25, 0.92);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+            font-family: 'Hiragino Kaku Gothic ProN', 'Meiryo', sans-serif;
+        }
+
+        body, html {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #16161a;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 8px;
+        }
+
+        /* ゲーム全体コンテナ（コンパクトで見やすい筐体サイズに収める） */
+        #game-wrapper {
+            position: relative;
+            width: 100%;
+            max-width: 720px;
+            height: 100%;
+            max-height: 500px;
+            display: flex;
+            flex-direction: column;
+            background: #87CEEB;
+            border: 3px solid #5c4938;
+            border-radius: 14px;
+            overflow: hidden;
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.75);
+            transition: max-width 0.2s ease, max-height 0.2s ease, border-radius 0.2s ease;
+        }
+
+        /* スペースキーで戦闘画面を広げた状態（フルワイド表示） */
+        #game-wrapper.expanded {
+            max-width: 100%;
+            max-height: 100%;
+            border-radius: 6px;
+        }
+
+        /* 画面切り替えユーティリティ */
+        .screen {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            display: none;
+            flex-direction: column;
+        }
+        .screen.active {
+            display: flex;
+        }
+
+        /* =========================================================
+           1. ネコ基地（ロビー）画面スタイル
+           ========================================================= */
+        #lobby-screen {
+            background: linear-gradient(180deg, #ffecb3 0%, #ffe082 55%, #8d6e63 55%, #5d4037 100%);
+            justify-content: space-between;
+            padding: 10px 14px;
+        }
+
+        /* ロビー上部ステータスバー（統率力・XP・ネコ缶） */
+        #lobby-top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            z-index: 10;
+        }
+
+        .chapter-badge {
+            background: linear-gradient(180deg, #d32f2f 0%, #8e0000 100%);
+            border: 2px solid #fff;
+            border-radius: 8px;
+            padding: 5px 12px;
+            color: #fff;
+            font-weight: 900;
+            font-size: 13px;
+            box-shadow: 0 3px 0 #4a0000;
+        }
+
+        .currency-group {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .currency-pill {
+            background: rgba(0, 0, 0, 0.8);
+            border: 2px solid var(--gold);
+            border-radius: 20px;
+            padding: 4px 12px;
+            color: #fff;
+            font-size: 12px;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .currency-label {
+            color: var(--gold);
+            font-weight: 900;
+        }
+
+        /* ロビー中央（基地ビジュアル＋ふすまネコ＋ステージ選択） */
+        #lobby-center {
+            position: relative;
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 8px 6px;
+            gap: 10px;
+        }
+
+        /* 左側：ネコ基地＆ふすま */
+        #base-visual-area {
+            flex: 1;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-end;
+            position: relative;
+        }
+
+        #lobby-base-canvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        /* ふすま（タップでメッセージ・ネコ缶プレゼント） */
+        #fusuma-box {
+            position: absolute;
+            bottom: 14px;
+            left: 12px;
+            width: 82px;
+            height: 92px;
+            background: #f5f5dc;
+            border: 3px solid #4e342e;
+            border-radius: 4px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.4);
+            transition: transform 0.1s;
+        }
+        #fusuma-box:active {
+            transform: scale(0.95);
+        }
+        .fusuma-door-line {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: 50%;
+            width: 2px;
+            background: #4e342e;
+        }
+        .fusuma-handle {
+            position: absolute;
+            top: 48%;
+            width: 6px;
+            height: 10px;
+            background: #222;
+            border-radius: 2px;
+        }
+        .fusuma-handle.left { left: 32px; }
+        .fusuma-handle.right { right: 32px; }
+        .fusuma-tag {
+            position: absolute;
+            top: -10px;
+            background: #ff5252;
+            color: #fff;
+            font-size: 9px;
+            font-weight: bold;
+            padding: 1px 6px;
+            border-radius: 8px;
+            border: 1px solid #fff;
+        }
+
+        /* ネコの吹き出し */
+        #cat-speech-bubble {
+            position: absolute;
+            top: 8px;
+            left: 8px;
+            right: 8px;
+            background: rgba(255, 255, 255, 0.94);
+            border: 2.5px solid #222;
+            border-radius: 12px;
+            padding: 6px 10px;
+            font-size: 11px;
+            font-weight: bold;
+            color: #222;
+            box-shadow: 0 3px 6px rgba(0,0,0,0.25);
+            line-height: 1.35;
+        }
+
+        /* 右側：出撃ステージカード＆戦闘開始ボタン */
+        #stage-card-panel {
+            width: 270px;
+            background: rgba(25, 20, 18, 0.88);
+            border: 3px solid var(--gold);
+            border-radius: 14px;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 10px;
+            color: #fff;
+            box-shadow: 0 6px 18px rgba(0,0,0,0.5);
+        }
+
+        .stage-card-header {
+            font-size: 11px;
+            color: var(--gold);
+            font-weight: 900;
+            letter-spacing: 1px;
+            text-align: center;
+            border-bottom: 1px solid rgba(255,255,255,0.2);
+            padding-bottom: 4px;
+        }
+
+        .stage-selector-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+        }
+
+        .stage-nav-btn {
+            width: 30px;
+            height: 36px;
+            background: #333;
+            border: 2px solid var(--gold);
+            border-radius: 8px;
+            color: var(--gold);
+            font-weight: 900;
+            font-size: 14px;
+            cursor: pointer;
+        }
+        .stage-nav-btn:active { transform: scale(0.92); }
+
+        #lobby-stage-info {
+            flex: 1;
+            text-align: center;
+        }
+        #lobby-stage-name {
+            font-size: 13px;
+            font-weight: 900;
+            color: #fff;
+            margin-bottom: 4px;
+        }
+        #lobby-stage-meta {
+            font-size: 10px;
+            color: #ccc;
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+        }
+        .clear-badge {
+            display: inline-block;
+            background: #00c853;
+            color: #fff;
+            font-size: 9px;
+            font-weight: 900;
+            padding: 1px 6px;
+            border-radius: 4px;
+            margin-top: 3px;
+        }
+        .clear-badge.unclear {
+            background: #616161;
+        }
+
+        /* 本家風の赤い「戦闘開始!!」ビッグボタン */
+        #start-battle-btn {
+            width: 100%;
+            padding: 12px 8px;
+            background: linear-gradient(180deg, #ff5252 0%, #d50000 100%);
+            border: 3px solid #fff;
+            border-radius: 12px;
+            color: #fff;
+            font-size: 18px;
+            font-weight: 900;
+            letter-spacing: 2px;
+            cursor: pointer;
+            box-shadow: 0 5px 0 #7f0000, 0 0 14px rgba(255, 82, 82, 0.6);
+            text-shadow: 1px 2px 0 #600;
+            transition: transform 0.08s;
+        }
+        #start-battle-btn:active {
+            transform: translateY(3px);
+            box-shadow: 0 2px 0 #7f0000;
+        }
+
+        /* ロビー下部メニューバー（パワーアップ・編成・ガチャ・お宝・図鑑） */
+        #lobby-bottom-nav {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 8px;
+            z-index: 10;
+        }
+
+        .lobby-nav-btn {
+            background: linear-gradient(180deg, #ffd54f 0%, #ffb300 100%);
+            border: 2.5px solid #fff;
+            border-radius: 10px;
+            padding: 8px 4px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 2px;
+            cursor: pointer;
+            box-shadow: 0 4px 0 #996600;
+            color: #2c1800;
+            font-weight: 900;
+            position: relative;
+        }
+        .lobby-nav-btn:active {
+            transform: translateY(2px);
+            box-shadow: 0 2px 0 #996600;
+        }
+        .lobby-nav-icon {
+            font-size: 18px;
+            line-height: 1;
+        }
+        .lobby-nav-label {
+            font-size: 11px;
+        }
+        .coming-soon-pill {
+            position: absolute;
+            top: -6px;
+            right: -4px;
+            background: #222;
+            color: #ffeb3b;
+            font-size: 8px;
+            padding: 1px 4px;
+            border-radius: 4px;
+            border: 1px solid #ffeb3b;
+        }
+
+        /* =========================================================
+           2. 戦闘画面スタイル（スペースキーで敵城〜自城まで全体視点切替）
+           ========================================================= */
+        #battle-screen {
+            background: #87CEEB;
+        }
+
+        /* 上部HUD */
+        #top-hud {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            padding: 6px 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 6px;
+            z-index: 20;
+            pointer-events: none;
+        }
+
+        .hud-box {
+            background: rgba(0, 0, 0, 0.75);
+            border: 1.5px solid #fff;
+            border-radius: 6px;
+            padding: 4px 8px;
+            color: #fff;
+            font-weight: bold;
+            text-shadow: 1px 1px 2px #000;
+            pointer-events: auto;
+        }
+
+        .top-left-controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px;
+            align-items: center;
+            pointer-events: auto;
+        }
+
+        select, .hud-btn {
+            background: #222;
+            color: #fff;
+            border: 1.5px solid var(--gold);
+            border-radius: 5px;
+            padding: 4px 7px;
+            font-weight: bold;
+            font-size: 11px;
+            cursor: pointer;
+        }
+
+        .hud-btn:active {
+            transform: scale(0.95);
+        }
+
+        .hud-btn.active {
+            background: var(--gold);
+            color: #000;
+        }
+
+        .hud-btn.retreat {
+            border-color: #ff5252;
+            color: #ff8a80;
+        }
+
+        /* ニャンピュータ（オートAI）稼働中の発光演出 */
+        .hud-btn.ai-active {
+            background: linear-gradient(180deg, #00e5ff 0%, #0091ea 100%);
+            border-color: #fff;
+            color: #001f33;
+            box-shadow: 0 0 10px rgba(0, 229, 255, 0.85);
+            animation: aiGlow 1.1s infinite alternate;
+        }
+
+        @keyframes aiGlow {
+            from { box-shadow: 0 0 6px rgba(0, 229, 255, 0.65); }
+            to { box-shadow: 0 0 14px rgba(0, 229, 255, 1); }
+        }
+
+        #ai-banner {
+            position: absolute;
+            top: 38px;
+            left: 10px;
+            background: rgba(0, 35, 60, 0.85);
+            border: 1.5px solid #00e5ff;
+            border-radius: 6px;
+            padding: 2px 8px;
+            color: #80d8ff;
+            font-size: 10px;
+            font-weight: bold;
+            z-index: 19;
+            display: none;
+            pointer-events: none;
+        }
+
+        #money-display {
+            text-align: right;
+            min-width: 135px;
+            border-color: var(--gold);
+            flex-shrink: 0;
+        }
+
+        #money-text {
+            font-size: 14px;
+            color: var(--gold);
+            letter-spacing: 0.5px;
+        }
+
+        #unit-count-text {
+            font-size: 10px;
+            color: #ccc;
+            margin-top: 1px;
+        }
+
+        #castle-hp-container {
+            display: flex;
+            gap: 6px;
+            align-items: center;
+        }
+
+        .castle-status {
+            background: rgba(0, 0, 0, 0.75);
+            border: 1.5px solid #fff;
+            border-radius: 5px;
+            padding: 3px 6px;
+            color: #fff;
+            font-size: 10px;
+            font-weight: bold;
+            white-space: nowrap;
+        }
+
+        .castle-status.enemy { border-color: var(--red); color: #ff9999; }
+        .castle-status.ally { border-color: var(--blue); color: #99ddff; }
+
+        #canvas-container {
+            position: relative;
+            flex: 1;
+            width: 100%;
+            overflow: hidden;
+            cursor: grab;
+        }
+
+        #canvas-container:active {
+            cursor: grabbing;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        #camera-controls {
+            position: absolute;
+            bottom: 8px;
+            right: 8px;
+            display: flex;
+            gap: 6px;
+            z-index: 15;
+        }
+
+        .cam-btn {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            background: rgba(0,0,0,0.65);
+            border: 1.5px solid #fff;
+            color: #fff;
+            font-size: 12px;
+            font-weight: bold;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* 下部コントロールパネル */
+        #bottom-panel {
+            height: 132px;
+            background: linear-gradient(180deg, #3a2e25 0%, #1f1813 100%);
+            border-top: 3px solid #8c6d53;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 6px 8px;
+            gap: 6px;
+            z-index: 25;
+        }
+
+        #game-wrapper.expanded #bottom-panel {
+            height: 156px;
+            padding: 8px 14px;
+            gap: 10px;
+        }
+
+        #worker-btn {
+            width: 78px;
+            height: 116px;
+            background: linear-gradient(180deg, #ffcc00 0%, #e69900 100%);
+            border: 2.5px solid #fff;
+            border-radius: 10px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            padding: 5px 3px;
+            cursor: pointer;
+            box-shadow: 0 3px 0 #805500;
+            position: relative;
+            flex-shrink: 0;
+        }
+
+        #game-wrapper.expanded #worker-btn,
+        #game-wrapper.expanded #cannon-btn {
+            width: 96px;
+            height: 138px;
+        }
+
+        #worker-btn:active:not(:disabled) {
+            transform: translateY(2px);
+            box-shadow: 0 1px 0 #805500;
+        }
+
+        #worker-btn:disabled {
+            background: linear-gradient(180deg, #666 0%, #444 100%);
+            border-color: #888;
+            box-shadow: 0 3px 0 #222;
+            cursor: not-allowed;
+        }
+
+        .worker-title {
+            font-size: 10px;
+            font-weight: 900;
+            color: #331a00;
+            background: rgba(255,255,255,0.75);
+            padding: 1px 4px;
+            border-radius: 3px;
+        }
+
+        .worker-icon {
+            font-size: 24px;
+            line-height: 1;
+        }
+
+        .worker-lv {
+            font-size: 12px;
+            font-weight: 900;
+            color: #fff;
+            text-shadow: 1px 1px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000;
+        }
+
+        .worker-cost {
+            font-size: 11px;
+            font-weight: bold;
+            color: #ffeb3b;
+            background: #222;
+            width: 92%;
+            text-align: center;
+            padding: 1px 0;
+            border-radius: 4px;
+        }
+
+        #slot-grid {
+            flex: 1;
+            max-width: 780px;
+            height: 116px;
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            grid-template-rows: repeat(2, 1fr);
+            gap: 4px;
+        }
+
+        #game-wrapper.expanded #slot-grid {
+            height: 138px;
+            gap: 6px;
+        }
+
+        .unit-slot {
+            position: relative;
+            background: linear-gradient(180deg, #f5f5f5 0%, #cccccc 100%);
+            border: 2px solid #fff;
+            border-radius: 7px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            padding: 2px;
+            cursor: pointer;
+            overflow: hidden;
+            box-shadow: 0 2px 0 #555;
+        }
+
+        .unit-slot.ready {
+            border-color: var(--gold);
+            background: linear-gradient(180deg, #fffdf0 0%, #ffe680 100%);
+            box-shadow: 0 2px 0 #b38600, 0 0 6px rgba(255, 204, 0, 0.5);
+        }
+
+        .unit-slot.ready:active {
+            transform: translateY(1px);
+            box-shadow: 0 1px 0 #b38600;
+        }
+
+        .unit-slot.locked {
+            background: #333;
+            border-color: #555;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+
+        .slot-key {
+            position: absolute;
+            top: 1px;
+            left: 3px;
+            font-size: 8px;
+            font-weight: bold;
+            color: #555;
+            background: rgba(255,255,255,0.8);
+            padding: 0 3px;
+            border-radius: 2px;
+        }
+
+        .slot-char-name {
+            font-size: 9px;
+            font-weight: 900;
+            color: #111;
+            margin-top: 1px;
+            white-space: nowrap;
+        }
+
+        .slot-visual {
+            width: 36px;
+            height: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .slot-cost {
+            font-size: 10px;
+            font-weight: 900;
+            color: #ffeb3b;
+            background: rgba(0, 0, 0, 0.85);
+            width: 94%;
+            text-align: center;
+            border-radius: 3px;
+            padding: 0;
+            line-height: 1.2;
+        }
+
+        .cd-overlay {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 0%;
+            background: rgba(0, 0, 0, 0.65);
+            pointer-events: none;
+            transition: height 0.05s linear;
+        }
+
+        .cd-bar {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            height: 3px;
+            background: #00e5ff;
+            width: 0%;
+        }
+
+        #cannon-btn {
+            width: 78px;
+            height: 116px;
+            background: linear-gradient(180deg, #444 0%, #222 100%);
+            border: 2.5px solid #777;
+            border-radius: 10px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            padding: 5px 3px;
+            cursor: not-allowed;
+            position: relative;
+            overflow: hidden;
+            flex-shrink: 0;
+        }
+
+        #cannon-btn.charged {
+            background: linear-gradient(180deg, #ff3366 0%, #b3002d 100%);
+            border-color: #fff;
+            cursor: pointer;
+            box-shadow: 0 0 12px #ff3366;
+            animation: pulseCannon 1s infinite alternate;
+        }
+
+        @keyframes pulseCannon {
+            from { transform: scale(1); }
+            to { transform: scale(1.03); }
+        }
+
+        .cannon-title {
+            font-size: 10px;
+            font-weight: 900;
+            color: #fff;
+            z-index: 2;
+        }
+
+        .cannon-icon {
+            font-size: 24px;
+            z-index: 2;
+        }
+
+        .cannon-status {
+            font-size: 9px;
+            font-weight: bold;
+            color: #fff;
+            background: rgba(0,0,0,0.75);
+            padding: 2px 4px;
+            border-radius: 3px;
+            z-index: 2;
+        }
+
+        #cannon-fill {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 0%;
+            background: rgba(0, 170, 255, 0.45);
+            z-index: 1;
+        }
+
+        /* 勝敗オーバーレイモーダル */
+        #result-modal {
+            position: absolute;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.82);
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 50;
+            color: #fff;
+            padding: 16px;
+            text-align: center;
+        }
+
+        #result-title {
+            font-size: 34px;
+            font-weight: 900;
+            text-shadow: 0 3px 10px rgba(0,0,0,0.9);
+            margin-bottom: 6px;
+            letter-spacing: 2px;
+        }
+
+        #result-sub {
+            font-size: 13px;
+            margin-bottom: 8px;
+            color: #ddd;
+        }
+
+        #result-reward {
+            font-size: 15px;
+            font-weight: 900;
+            color: var(--gold);
+            margin-bottom: 16px;
+        }
+
+        .result-btn-row {
+            display: flex;
+            gap: 10px;
+        }
+
+        .modal-btn {
+            padding: 9px 20px;
+            font-size: 14px;
+            font-weight: bold;
+            background: var(--gold);
+            color: #000;
+            border: 2.5px solid #fff;
+            border-radius: 10px;
+            cursor: pointer;
+            box-shadow: 0 4px 0 var(--gold-dark);
+        }
+
+        .modal-btn.secondary {
+            background: #424242;
+            color: #fff;
+            box-shadow: 0 4px 0 #1b1b1b;
+        }
+
+        .modal-btn:active {
+            transform: translateY(3px);
+        }
+
+        /* モバイル狭幅対応 */
+        @media (max-width: 600px) {
+            #castle-hp-container { display: none; }
+            #worker-btn, #cannon-btn { width: 64px; }
+            .slot-char-name { font-size: 8px; }
+            #stage-card-panel { width: 210px; padding: 8px; }
+            #start-battle-btn { font-size: 15px; padding: 9px 6px; }
+        }
+    </style>
 </head>
 <body>
 
-  <!-- 背景パーティクル用Canvas -->
-  <canvas id="ambient-canvas"></canvas>
+<div id="game-wrapper">
 
-  <!-- ヘッダー -->
-  <header id="site-header">
-    <a href="#" class="brand">
-      <span class="brand-hanko">幽玄</span>
-      <span class="brand-title">日本芸術録</span>
-    </a>
-    <div class="header-right">
-      <nav>
-        <ul>
-          <li><a href="#prologue">序章</a></li>
-          <li><a href="#philosophy">美意識</a></li>
-          <li><a href="#gallery">伝統芸術</a></li>
-          <li><a href="#studio">書道体験</a></li>
-          <li><a href="#seasons">四季彩</a></li>
-          <li><a href="#shop">頒布室</a></li>
-        </ul>
-      </nav>
-      <!-- サイト内検索フォーム -->
-      <div class="site-search-wrap" role="search">
-        <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-          <circle cx="11" cy="11" r="8"></circle>
-          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-        </svg>
-        <input type="search" id="site-search-input" placeholder="サイト内検索（例：北斎、茶碗）" aria-label="サイト内検索">
-        <button type="button" id="site-search-clear" title="検索をクリア" aria-label="検索をクリア">&times;</button>
-      </div>
-    </div>
-  </header>
-
-  <!-- 検索結果ステータスバー -->
-  <div class="search-status-bar" id="search-status-bar" role="status" aria-live="polite">
-    <span class="search-status-count" id="search-status-text"></span>
-    <button type="button" class="search-reset-link" id="search-reset-btn">検索を解除してすべて表示</button>
-  </div>
-
-  <!-- 特別検索ヒットパネル（「淫夢の神」検索時に出現） -->
-  <div class="secret-archive-panel" id="secret-archive-panel">
-    <span class="secret-badge">禁書目録・極秘伝承</span>
-    <h2 class="secret-title">淫夢の神 — ネットの頂点に座す伝説</h2>
-    <p class="secret-desc">
-      古のアーカイブの深淵より、禁断のキーワード「淫夢の神」が呼び覚まされました。下の映像記録（YouTube）より、その全貌へ直接アクセスできます。
-    </p>
-    <div class="secret-video-wrap">
-      <a href="https://www.youtube.com/watch?v=XWis3CSu2TA" target="_blank" rel="noopener noreferrer" style="position: relative; display: inline-block; width: 100%; max-width: 560px; text-decoration: none;">
-        <img src="https://img.youtube.com/vi/XWis3CSu2TA/hqdefault.jpg" alt="YouTube video preview" style="width: 100%; height: auto; border-radius: 12px; display: block;">
-        <svg viewBox="0 0 68 48" aria-hidden="true" style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 68px; height: 48px; pointer-events: none;">
-          <path d="M66.52,7.74c-0.78-2.93-2.49-5.41-5.42-6.19C55.79,0.13,34,0,34,0S12.21,0.13,6.9,1.55 c-2.93,0.78-4.64,3.26-5.42,6.19C0.06,13.05,0,24,0,24s0.06,10.95,1.48,16.26c0.78,2.93,2.49,5.41,5.42,6.19 C12.21,47.87,34,48,34,48s21.79-0.13,27.1-1.55c2.93-0.78,4.64-3.26,5.42-6.19C67.94,34.95,68,24,68,24S67.94,13.05,66.52,7.74z" fill="#f00" fill-opacity="0.8"></path>
-          <path d="M 45,24 27,14 27,34" fill="#fff"></path>
-        </svg>
-      </a>
-    </div>
-    <div class="secret-actions">
-      <a href="https://www.youtube.com/watch?v=XWis3CSu2TA" target="_blank" rel="noopener noreferrer" class="action-btn">YouTubeで映像を開く &rarr;</a>
-      <button type="button" class="action-btn secondary" id="secret-reset-btn">通常のアーカイブへ戻る</button>
-    </div>
-  </div>
-
-  <!-- 特別検索ヒットパネル（「スーパー」検索時に出現） -->
-  <div class="secret-archive-panel" id="super-archive-panel">
-    <span class="secret-badge">記号秘録・特設項目</span>
-    <h2 class="secret-title">スーパー — チルダ（~）の系譜</h2>
-    <p class="secret-desc">
-      特別なキーワード「スーパー」が検出されました。発音区別符号および波線記号として知られる「チルダ（Tilde）」の解説ページ（Wikipedia）へ直接移動できます。
-    </p>
-    <div class="secret-symbol-card">
-      <div class="secret-symbol-char">~ / ～</div>
-      <div class="secret-symbol-caption">ダイアクリティカルマーク・波線符号（U+007E / U+FF5E）</div>
-    </div>
-    <div class="secret-actions">
-      <a href="https://ja.wikipedia.org/wiki/%E3%83%81%E3%83%AB%E3%83%80" target="_blank" rel="noopener noreferrer" class="action-btn">Wikipedia「チルダ」を開く &rarr;</a>
-      <button type="button" class="action-btn secondary" id="super-reset-btn">通常のアーカイブへ戻る</button>
-    </div>
-  </div>
-
-  <!-- ヒーローセクション -->
-  <div class="hero">
-    <div class="hero-bg">
-      <img src="https://images.unsplash.com/photo-1740982880907-8283141e8db6?fm=jpg&q=60&w=3000&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D" alt="日本庭園と伝統建築の風景">
-      <div class="hero-overlay"></div>
-    </div>
-    <div class="hero-content">
-      <h1 class="hero-main-copy tategaki">静寂に宿る、<br>千年の美意識。</h1>
-      <p class="hero-sub-copy tategaki">
-        余白が語り、影が彩る。<br>
-        自然と共生し、移ろいを愛でる<br>
-        日本伝統芸術の粋を巡る旅。
-      </p>
-    </div>
-    <div class="scroll-indicator">
-      <span>散策する</span>
-      <div class="scroll-line"></div>
-    </div>
-  </div>
-
-  <!-- 検索結果が0件の場合の案内 -->
-  <div class="no-search-results" id="no-search-results">
-    <p id="no-search-msg">一致する記述が見つかりませんでした。</p>
-    <button type="button" class="action-btn secondary" id="no-search-reset-btn">すべての記事を表示する</button>
-  </div>
-
-  <!-- 序章セクション -->
-  <section id="prologue" class="reveal searchable-section">
-    <div class="prologue-box searchable-item">
-      <h2 class="prologue-heading">序章 — 移ろいゆくものへの眼差し</h2>
-      <div class="prologue-paragraphs">
-        <p>
-          四方を海に囲まれ、峻険な山々と豊かな森林に抱かれた日本列島では、春は桜がほころび、夏は深緑が茂り、秋は山々が錦に染まり、冬は白雪がすべてを静寂へと包み込みます。このように鮮やかに巡る四季の風景の中で、古来の人々は自然を人間が征服すべき対象ではなく、畏敬をもって寄り添い、共に生きる大いなる存在として捉えてきました。
-        </p>
-        <p>
-          日本の伝統芸術を紐解くとき、そこには西洋の古典芸術に見られるような「永遠不変の完全性」や「左右対称の構築美」とは異なる、独自の美意識が流れていることに気づきます。それは、時とともに古びて苔むす石灯籠の佇まいや、わずかに歪んだ楽茶碗の口縁、あるいは障子越しに差し込む淡い光の陰翳など、不完全さや儚さの中にこそ深い精神性を見出す心です。
-        </p>
-        <p>
-          また、日本の芸術は「引き算の美学」とも呼ばれます。水墨画における広大な余白、能楽における静寂の「間」、枯山水の白砂が描く水の流れ——これらはすべて、あえて語らず、描かないことで、観る者自身の想像力と感性を呼び覚ますための余地なのです。本アーカイブでは、千年の時を超えて受け継継がれてきた日本の美意識と、その結晶である六つの伝統芸術の深淵をご案内いたします。
-        </p>
-      </div>
-    </div>
-  </section>
-
-  <!-- 美意識セクション -->
-  <section id="philosophy" class="reveal searchable-section">
-    <div class="section-header">
-      <span class="section-en">AESTHETICS OF JAPAN</span>
-      <h2 class="section-title">日本芸術を貫く四つの美意識</h2>
-      <p class="section-lead">
-        絵画、建築、茶道、庭園、工芸——領域は異なれど、日本の伝統芸術の根底には共通する美の哲学が息づいています。言葉を超えた感覚の領域を大切にする四つの概念をご紹介します。
-      </p>
-    </div>
-    <div class="philosophy-grid">
-      <div class="philosophy-card searchable-item">
-        <div class="kanji-symbol">侘寂</div>
-        <div class="kanji-reading">WABI-SABI</div>
-        <p class="philosophy-desc">
-          「侘び」とは質素で静かな境地を、「寂び」とは古びて趣が深まる様子を指します。華美な装飾や人工的な完璧さを削ぎ落とし、経年変化や不均整、無常の中にこそ真の豊かさと心の安らぎを見出す、茶の湯や陶芸の根幹をなす美意識です。
-        </p>
-        <div class="philosophy-quote">「花をのみ待つらむ人に山里の雪間の草の春を見せばや」— 藤原家隆</div>
-      </div>
-      <div class="philosophy-card searchable-item">
-        <div class="kanji-symbol">幽玄</div>
-        <div class="kanji-reading">YUGEN</div>
-        <p class="philosophy-desc">
-          言葉や形として表に現れたものの奥に、計り知れない深みや気品、余情を感じ取る美意識です。薄霧の向こうに霞む山々や、月明かりに照らされた夜の情景のように、すべてを露わにせず隠すことで、観る者の内面に無限の宇宙を広げます。
-        </p>
-        <div class="philosophy-quote">「秘すれば花なり、秘せずは花なるべからず」— 世阿弥『風姿花伝』</div>
-      </div>
-      <div class="philosophy-card searchable-item">
-        <div class="kanji-symbol">余白</div>
-        <div class="kanji-reading">YOHAKU / MA</div>
-        <p class="philosophy-desc">
-          描かれない空間や、音と音の間に訪れる静寂の「間（ま）」に積極的な意味を持たせる表現技法です。障壁画の金雲や水墨画の白紙は、単なる空白ではなく、霧や水面、あるいは時間の流れそのものを観る者の心中に立ち上がらせます。
-        </p>
-        <div class="philosophy-quote">「描かざる処にこそ、無限の景色が宿る」— 水墨画の理</div>
-      </div>
-      <div class="philosophy-card searchable-item">
-        <div class="kanji-symbol">自然</div>
-        <div class="kanji-reading">SHIZEN</div>
-        <p class="philosophy-desc">
-          自然の理（ことわり）に逆らわず、その一部として調和する姿勢です。遠くの山々を庭の背景として取り込む「借景」や、木の木目や節をそのまま活かす建築、季節を先取りして草花を纏う染織など、自然への深い畏敬と共生の知恵が息づいています。
-        </p>
-        <div class="philosophy-quote">「松の事は松に習へ、竹の事は竹に習へ」— 松尾芭蕉</div>
-      </div>
-    </div>
-  </section>
-
-  <!-- 伝統芸術ギャラリーセクション -->
-  <section id="gallery" class="reveal searchable-section">
-    <div class="section-header">
-      <span class="section-en">TRADITIONAL ARTS ARCHIVE</span>
-      <h2 class="section-title">技と心が織りなす六大芸術</h2>
-      <p class="section-lead">
-        職人の緻密な手仕事と、時代を超えて磨き上げられた精神性が結晶した六つの芸術領域です。各カードを選択すると、歴史的背景や代表作、鑑賞の極意を詳しくご覧いただけます。
-      </p>
-    </div>
-
-    <!-- カテゴリーフィルター -->
-    <div class="filter-bar" role="tablist">
-      <button class="filter-btn active" data-filter="all">すべて</button>
-      <button class="filter-btn" data-filter="painting">絵画・書</button>
-      <button class="filter-btn" data-filter="space">空間・建築</button>
-      <button class="filter-btn" data-filter="craft">道・工芸</button>
-    </div>
-
-    <!-- カードグリッド -->
-    <div class="arts-grid" id="arts-grid">
-      <!-- JavaScriptで動的にカードを生成 -->
-    </div>
-  </section>
-
-  <!-- インタラクティブ書道スタジオ -->
-  <div class="studio-section" id="studio">
-    <div class="studio-container reveal">
-      <div class="section-header" style="margin-bottom: 1.8rem;">
-        <span class="section-en">INTERACTIVE EXPERIENCE</span>
-        <h2 class="section-title">デジタル書道体験「一筆入魂」</h2>
-      </div>
-      <p class="studio-desc">
-        書道は一度紙に墨を落とせば修正がきかない「一発勝負の時間芸術」です。筆を運ぶ速度や呼吸、紙面との対話がそのまま線の表情となって刻まれます。下の和紙にマウスや指先で自由に筆を走らせてみてください。運筆の速度に応じて線の太さが変化し、止め・跳ね・払いの味わいを体感いただけます。
-      </p>
-
-      <div class="calligraphy-board-wrap">
-        <canvas id="shodo-canvas"></canvas>
-        <div class="board-hanko">幽玄<br>之印</div>
-      </div>
-
-      <div class="studio-controls">
-        <div class="control-group">
-          <span class="control-label">墨色：</span>
-          <button class="ink-swatch active" style="background: #1C1B19;" data-color="#1C1B19" title="濃墨"></button>
-          <button class="ink-swatch" style="background: #55534E;" data-color="#55534E" title="淡墨"></button>
-          <button class="ink-swatch" style="background: #B8332A;" data-color="#B8332A" title="朱墨"></button>
-          <button class="ink-swatch" style="background: #1E364D;" data-color="#1E364D" title="藍墨"></button>
-        </div>
-
-        <div class="control-group">
-          <span class="control-label">筆致：</span>
-          <button class="brush-size-btn" data-size="6">細筆</button>
-          <button class="brush-size-btn active" data-size="14">中筆</button>
-          <button class="brush-size-btn" data-size="24">太筆</button>
-        </div>
-
-        <button class="action-btn secondary" id="clear-canvas-btn">白紙に戻す</button>
-        <button class="action-btn" id="save-canvas-btn">作品を保存</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- 日本の伝統色と四季 -->
-  <section id="seasons" class="reveal searchable-section">
-    <div class="section-header">
-      <span class="section-en">COLORS OF THE FOUR SEASONS</span>
-      <h2 class="section-title">四季を映す日本の伝統色</h2>
-      <p class="section-lead">
-        日本には千種類を超える伝統色が存在し、その多くに植物や動物、自然現象に由来する詩的な名前が付けられています。繊細な色彩の移ろいに対する日本人の豊かな感性を、四季を代表する四色で紐解きます。
-      </p>
-    </div>
-    <div class="seasons-wrap">
-      <div class="season-panel searchable-item" style="background: linear-gradient(135deg, #D98A9C, #B65E73);">
-        <div>
-          <h3>春 — 桜鼠</h3>
-          <span class="color-name">SAKURANEZU</span>
-        </div>
-        <p>
-          淡い桜色にほのかな灰色を含ませた江戸の粋な伝統色です。江戸時代、幕府の奢侈禁止令のもとで町人たちは派手な色を控え、茶色や鼠色の中にわずかな彩りを忍ばせる「四十八茶百鼠」の文化を花開かせました。満開の華やぎとともに、散り際の儚さと静かな余韻を映し出します。
-        </p>
-      </div>
-      <div class="season-panel searchable-item" style="background: linear-gradient(135deg, #2B4C65, #182C3C);">
-        <div>
-          <h3>夏 — 勝色</h3>
-          <span class="color-name">KACHIIRO</span>
-        </div>
-        <p>
-          藍染の極みともいえる、深く染め上げた黒に近い濃紺です。もともとは藍の葉を臼で搗（か）って染めたことから「搗色」と呼ばれましたが、鎌倉時代以降「勝利に通じる色」として武士たちの鎧下や陣羽織に好んで用いられました。夏の夜空や深い淵の涼やかさを湛えた凛とした色調です。
-        </p>
-      </div>
-      <div class="season-panel searchable-item" style="background: linear-gradient(135deg, #B8332A, #821E17);">
-        <div>
-          <h3>秋 — 茜色</h3>
-          <span class="color-name">AKANEIRO</span>
-        </div>
-        <p>
-          アカネ科の多年草の根を煎じて染め出す、深みのある温かな赤色です。『万葉集』の時代から「あかねさす」という枕詞で太陽や昼を象徴する言葉として詠まれ、夕暮れに染まる秋の空や燃えるような紅葉の情景とともに、日本人の情熱と哀愁を彩ってきました。
-        </p>
-      </div>
-      <div class="season-panel searchable-item" style="background: linear-gradient(135deg, #6E777C, #43494D);">
-        <div>
-          <h3>冬 — 銀鼠</h3>
-          <span class="color-name">GINNEZU</span>
-        </div>
-        <p>
-          雪化粧の静寂や、水墨画における墨の繊細な濃淡を思わせる洗練された明るい灰色です。単なる無彩色ではなく、光の当たり方によって銀のような上品な艶を帯びることからこの名が付きました。光と影の微妙な階調を尊ぶ、日本の陰翳美学を象徴する色彩です。
-        </p>
-      </div>
-    </div>
-  </section>
-
-  <!-- 幽玄堂 — 特別頒布室（実際には買えない架空ショップ・手が出しづらい強気価格） -->
-  <section id="shop" class="reveal searchable-section">
-    <div class="section-header">
-      <span class="section-en">YUGENDO MUSEUM SHOP — EXHIBITION ONLY</span>
-      <h2 class="section-title">幽玄堂 — 特別頒布室</h2>
-      <p class="section-lead">
-        熟練の職人による伝統工芸の写し・再現品を展示する特別頒布室です。一般的な実用品の市場相場とは一線を画す、極めて強気な参考頒布価格（70万円台〜180万円台）を掲げております。
-      </p>
-    </div>
-
-    <div class="shop-notice-banner">
-      <span class="shop-notice-title">【重要なお知らせ：本ショップの商品は実際にはご購入いただけません】</span>
-      <p class="shop-notice-text">
-        当「幽玄堂 — 特別頒布室」はデジタルアーカイブ上の仮想展示室です。表示されている価格は、一般的な現代工芸品の市場価格を大きく上回る「手が出しづらい強気な参考設定額」であり、実際の決済・販売・配送は一切行っておりません。下の「試算目録へ加える」から参考合計金額のシミュレーションのみお楽しみいただけます。
-      </p>
-    </div>
-
-    <div class="shop-grid" id="shop-grid">
-      <!-- JavaScriptでショップアイテムを描画 -->
-    </div>
-
-    <!-- 閲覧専用・参考価格試算目録パネル -->
-    <div class="ledger-panel" id="ledger-panel">
-      <div class="ledger-header">
-        <h3>参考頒布価格 試算目録（閲覧専用・決済不可）</h3>
-        <button type="button" class="action-btn secondary" id="clear-ledger-btn" style="padding: 0.4rem 1rem; font-size: 0.82rem;">目録を空にする</button>
-      </div>
-      <ul class="ledger-list" id="ledger-list">
-        <li style="color: var(--color-sumi-light); justify-content: center;">現在、試算目録に選ばれている作品はありません。上の「試算目録へ加える」から選択できます。</li>
-      </ul>
-      <div class="ledger-summary">
-        <div>
-          <span class="ledger-total-label">選択作品の参考頒布総額（税込・非売品）：</span>
-          <span class="ledger-total-amount" id="ledger-total-amount">0 円</span>
-        </div>
-        <button type="button" class="ledger-checkout-btn" id="ledger-checkout-btn" title="展示専用のため購入手続きはできません">購入手続き不可（展示専用）</button>
-      </div>
-    </div>
-  </section>
-
-  <!-- 詳細モーダル -->
-  <div class="modal-backdrop" id="art-modal" role="dialog" aria-modal="true">
-    <div class="modal-content">
-      <button class="modal-close" id="modal-close" aria-label="閉じる">&times;</button>
-      <img src="" alt="" class="modal-hero" id="modal-img">
-      <div class="modal-body">
-        <span class="modal-category" id="modal-cat"></span>
-        <h3 class="modal-title" id="modal-title"></h3>
-        
-        <div class="modal-section-block">
-          <h4>歴史と背景</h4>
-          <p class="modal-text" id="modal-desc"></p>
-        </div>
-
-        <div class="modal-section-block">
-          <h4>代表作と美の系譜</h4>
-          <p class="modal-text" id="modal-lineage"></p>
-        </div>
-
-        <div class="modal-highlights">
-          <h4>鑑賞の極意・見どころ</h4>
-          <ul id="modal-list"></ul>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- 通知トースト -->
-  <div class="toast" id="toast"></div>
-
-  <!-- フッター -->
-  <footer>
-    <div class="footer-logo">幽玄 — 日本芸術録</div>
-    <p class="footer-note">
-      自然と調和し、余白と陰翳の中に無限の物語を見出す日本の伝統芸術。<br>
-      千年の時を超えて受け継がれる美意識と職人技の記録が、日々の暮らしに静かな豊かさをもたらすことを願って。
-    </p>
-  </footer>
-
-  <!-- ==========================================================================
-       JavaScript: Data, Shop, Search Engine, Animations, Calligraphy & Modal Logic
-       ========================================================================== -->
-  <script>
-    // 1. 伝統芸術データセット（詳細な解説文を収録）
-    const artsData = [
-      {
-        id: 'ukiyoe',
-        category: 'painting',
-        categoryLabel: '絵画・版画',
-        title: '浮世絵',
-        subtitle: 'UKIYO-E — 江戸の粋と大胆な構図',
-        image: 'https://images.unsplash.com/photo-1784015840304-ed5b010ba6dd?fm=jpg&q=60&w=3000&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1yZWxhdGVkfDE0fHx8ZW58MHx8fHx8',
-        excerpt: '絵師・彫師・摺師の三位一体の職人技が生み出した木版画芸術。大胆な遠近法と鮮烈な色彩は、19世紀後半のヨーロッパにおいてジャポニスムの旋風を巻き起こし、印象派の画家たちに多大な影響を与えました。',
-        fullDesc: '江戸時代（17世紀〜19世紀）に町人文化の華として発展した木版画および肉筆画の総称です。「浮世」とはもともと仏教用語で辛い現世を指しましたが、江戸時代には「移りゆく現代を粋に楽しむ」という意味に転じました。版元のプロデュースのもと、絵師が下絵を描き、彫師が山桜の板木に髪の毛よりも細い線を彫り込み、摺師が和紙の湿り具合を見極めながら多色摺りを重ねるという高度な分業体制によって、芸術性と大衆性を兼ね備えた傑作が数多く生み出されました。',
-        lineage: '初期の墨摺絵から鈴木春信による多色摺り「錦絵」の誕生を経て、喜多川歌麿の繊細な美人画、東洲斎写楽の躍動的な役者絵へと発展しました。幕末には葛飾北斎『冨嶽三十六景』や歌川広重『東海道五十三次』が名所絵の黄金期を築き、その大胆な画面構成はゴッホやモネ、ドガといった西洋近代絵画の巨匠たちを魅了しました。',
-        highlights: [
-          '絵師・彫師・摺師による三位一体の分業と、1ミリ以下の狂いも許さない「見当合わせ」の技術',
-          '手前のモチーフを極端に大きく配置し、背景を遠くに配する「近像型」の斬新なトリミング構図',
-          '和紙の繊維に深く染み込む天然顔料や「ベロ藍」の鮮烈な発色と、繊細な「ぼかし摺り」の階調'
-        ]
-      },
-      {
-        id: 'chado',
-        category: 'craft',
-        categoryLabel: '総合芸術・道',
-        title: '茶道',
-        subtitle: 'CHADO — 一期一会の精神空間',
-        image: 'https://images.unsplash.com/photo-1572233052800-1394192b5404?fm=jpg&q=60&w=3000&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D',
-        excerpt: '一碗の茶を点てる静謐な所作の中に、建築・庭園・陶芸・書画・漆芸・懐石のすべてが凝縮された日本独自の総合芸術です。日常の喧騒を離れた空間で、主客が心を交わす一期一会の時間を創出します。',
-        fullDesc: '鎌倉時代に禅宗とともに中国から伝わった喫茶の習慣は、室町時代の東山文化を経て、16世紀に千利休によって「わび茶」として大成されました。当時の権力者たちが豪華絢爛な唐物（中国製茶器）を競って蒐集したのに対し、利休は草庵風の小さな茶室（わずか二畳の「待庵」など）と、素朴な竹の花入や黒楽茶碗に究極の美を見出しました。茶道は単なる作法ではなく、人生における一度きりの出会いを大切にする「一期一会」と「和敬清寂」の哲学を体現する実践の場です。',
-        lineage: '村田珠光が「心の文」で和漢の調和を説き、武野紹鷗が侘びの精神を深め、千利休がその美学を完成させました。利休の精神は表千家・裏千家・武者小路千家の三千家をはじめとする諸流派へと受け継がれ、現代に至るまで日本の礼法や工芸、建築デザインに計り知れない影響を与え続けています。',
-        highlights: [
-          '露地（茶庭）を歩き、小さな「にじり口」をくぐることで身分や俗世を離れる空間演出の妙',
-          '床の間に掛けられた禅語の掛軸と、野の花を一輪活けた茶花に込められた季節のメッセージ',
-          '無駄を極限まで削ぎ落とした洗練された点前（てまえ）の所作と、湯の沸く「松風」の音への耳澄まし'
-        ]
-      },
-      {
-        id: 'garden',
-        category: 'space',
-        categoryLabel: '空間・造園',
-        title: '日本庭園',
-        subtitle: 'JAPANESE GARDEN — 縮景された宇宙',
-        image: 'https://images.unsplash.com/photo-1786551282761-21192624460e?fm=jpg&q=60&w=3000&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D',
-        excerpt: '水を一滴も使わずに白砂と石組みだけで大海や深山を表現する枯山水など、自然の理（ことわり）を限られた空間に凝縮した静謐な空間芸術。四季や光の移ろいとともに刻々と表情を変えます。',
-        fullDesc: '日本庭園は、自然の風景を幾何学的に整える西洋庭園とは対照的に、自然の本質を抽象化して限られた敷地に表現する「縮景（しゅっけい）」の芸術です。平安時代の貴族が舟を浮かべて遊んだ「池泉回遊式庭園」から、鎌倉・室町時代の禅宗寺院で発展した「枯山水（かれさんすい）」、そして茶の湯とともに洗練された「露地」へと多様な様式が生まれました。白砂に引かれた砂紋（さもん）は水の流れや雲海を表し、観る者の心を静かな内省へと導きます。',
-        lineage: '現存最古の作庭書『作庭記』に記された「石を立てん事（自然の摂理に従う石組み）」の思想は、夢窓疎石が作庭した西芳寺（苔寺）や天龍寺、さらに龍安寺の石庭や大徳寺大仙院へと受け継がれました。江戸時代には桂離宮に代表される、歩くごとに景色が移り変わる回遊式庭園の傑作が完成しました。',
-        highlights: [
-          'どの角度から眺めても15個の石すべてが一度に見えないよう計算された龍安寺石庭の空間構成',
-          '庭園の背景に遠くの山々や森林を取り込み、人工と自然の境界を溶かす「借景（しゃっけい）」の技法',
-          '書院の柱や鴨居を額縁に見立て、室内から一枚の絵画のように庭園を切り取る「額縁庭園」の視点'
-        ]
-      },
-      {
-        id: 'shodo',
-        category: 'painting',
-        categoryLabel: '書・墨象',
-        title: '書道',
-        subtitle: 'SHODO — 呼吸と気迫の軌跡',
-        image: 'https://images.unsplash.com/photo-1704859997121-abfda972b66c?fm=jpg&q=60&w=3000&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D',
-        excerpt: 'やり直しのきかない一筆の軌跡に、書き手の精神状態や呼吸、リズムが刻まれる時間芸術としての文字表現。墨の濃淡と和紙の余白が織りなす視覚的音楽を生み出します。',
-        fullDesc: '中国から伝来した漢字の書法を礎としながら、平安時代に入ると日本語の音韻を流麗に書き表す独自の「仮名（かな）」が誕生し、日本書道は飛躍的な発展を遂げました。書道は単なる文字の伝達手段ではなく、筆・墨・硯・紙の「文房四宝」を用い、書き手の呼吸や気迫、一瞬の心の動きを線質に託す芸術です。墨の潤渇（滲みと掠れ）や筆圧の変化、そして文字同士が響き合う余白のバランスが作品に生命を吹き込みます。',
-        lineage: '平安初期の「三筆（空海・嵯峨天皇・橘逸勢）」が唐風の格調高い書を極めた後、小野道風らの「三蹟」によって優美な和様書道が確立されました。紀貫之の筆と伝わる『高野切』などの古筆や、鎌倉・室町時代の禅僧たちが気迫を込めて揮毫した「墨跡（ぼくせき）」は、茶席の掛軸としても最高峰の芸術とされています。',
-        highlights: [
-          '筆の穂先が割れて白く掠れる「飛白（ひはく）」や、和紙に墨がじんわり広がる滲みの豊かな表情',
-          '金銀の箔や草花文様を施した装飾和紙（料紙）の上に、和歌を散らし書きする平安古筆の雅',
-          '文字の意味を超えて、線の動きや空間構成そのものを味わう「墨象（ぼくしょう）」としての鑑賞法'
-        ]
-      },
-      {
-        id: 'architecture',
-        category: 'space',
-        categoryLabel: '伝統建築',
-        title: '木造建築',
-        subtitle: 'ARCHITECTURE — 光と影の調和',
-        image: 'https://images.unsplash.com/photo-1785845333686-38d1d2eb4ddf?fm=jpg&q=60&w=3000&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D',
-        excerpt: '釘を一本も使わない木組みの技術と、深い軒先・障子が織りなす柔らかな陰翳（いんえい）の建築美学。高温多湿で地震の多い日本の風土に根ざした知恵と美の結晶です。',
-        fullDesc: '日本の伝統木造建築は、檜（ひのき）や杉などの木の特性と香りを最大限に活かし、木材同士を複雑に噛み合わせる「継手・仕口（つぎて・しぐち）」と呼ばれる高度な木組み技術によって支えられています。壁で空間を完全に遮断する石造建築とは異なり、柱と梁で屋根を支える構造のため、襖や障子を取り払えば広大な一室となり、開け放てば縁側を介して庭園と一体化する開放的な空間を実現しています。',
-        lineage: '世界最古の木造建築群である法隆寺の飛鳥建築から、貴族の雅な邸宅である寝殿造、武家社会の格調高い書院造、そして茶室の意匠を取り入れた数寄屋造へと進化しました。文豪・谷崎潤一郎が『陰翳礼讃』で綴ったように、深い庇（ひさし）がもたらす薄暗がりの中に金箔や漆器がほのかに浮かび上がる美しさは、日本建築ならではの醍醐味です。',
-        highlights: [
-          '地震の激しい揺れを柔軟に吸収し、千年以上立ち続ける五重塔の心柱と伝統木組みの耐震構造',
-          '内と外を緩やかにつなぐ縁側・障子・簾（すだれ）の可動式建具',
-          '障子を通した拡散光が畳や塗り壁に描く、繊細で穏やかな陰翳（いんえい）のグラデーション'
-        ]
-      },
-      {
-        id: 'kimono',
-        category: 'craft',
-        categoryLabel: '染織・装い',
-        title: '着物と染織',
-        subtitle: 'KIMONO — 纏う四季と職人技',
-        image: 'https://images.unsplash.com/photo-1789882293195-d29f92e9730f?fm=jpg&q=60&w=3000&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D',
-        excerpt: '直線裁ちの反物に、友禅染や西陣織などの超絶技巧で四季の草花や吉祥文様を描き出す「纏う絵画」。着る人の所作を美しく引き立て、世代を超えて受け継がれるサステナブルな衣装文化です。',
-        fullDesc: '着物は人間の体の立体的な曲線に合わせて裁断するのではなく、幅約36センチの反物をすべて直線で裁ち、縫い合わせることで平面的なキャンバスを生み出します。着付ける際に腰紐や帯で体型に合わせて調整する合理的な構造のため、仕立て直せば親から子、孫へと世代を超えて受け継ぐことができます。その平面の布地の上には、各地の豊かな水と気候に育まれた染色・織物の最高峰の技術が惜しみなく注がれています。',
-        lineage: '平安時代の十二単に見られる「襲（かさね）の色目」の色彩感覚を源流とし、江戸時代には宮崎友禅斎によって絵画のように自由で華麗な「友禅染」が確立されました。京都の西陣織、金沢の加賀友禅、沖縄の紅型（びんがた）、新潟の越後上布など、日本各地に独自の美意識を宿す染織工芸が息づいています。',
-        highlights: [
-          '実際の季節よりも半月ほど早く草花や風物の文様を取り入れ、季節の訪れを先取りする「粋」の装い',
-          '防染糊を用いて輪郭を際立たせ、絵画のように繊細なぼかしを描く友禅染の職人技',
-          '先染めした色糸を複雑に織り込み、立体的な文様と重厚な輝きを生み出す西陣織の織物技術'
-        ]
-      }
-    ];
-
-    // 1-B. 幽玄堂 特別頒布室（架空ショップ・市場相場を大きく上回る手が出しづらい強気価格）
-    const shopItemsData = [
-      {
-        id: 'shop-chawan',
-        title: '銘「静寂の淵」黒楽茶碗（復元写し）',
-        spec: '陶工 謹製 / 桐箱・正絹仕覆付',
-        image: 'https://images.unsplash.com/photo-1572233052800-1394192b5404?fm=jpg&q=60&w=3000&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D',
-        desc: '手捏ね（てづくね）によるわずかな歪みと、夜空の星屑を閉じ込めたような深い黒釉が特徴の復元茶碗。日常使いの抹茶碗の相場を大きく上回る、極めて強気な工芸評価額が設定されています。',
-        marketRef: '一般的な現代陶芸抹茶碗の相場目安：約 35,000円 〜 80,000円',
-        priceDisplay: '740,000 円',
-        priceReadable: '七十四万円（桐箱・特別鑑定書料込）',
-        priceValue: 740000
-      },
-      {
-        id: 'shop-ukiyoe',
-        title: '手摺り木版画「富嶽と大波・特装額装版」',
-        spec: '山桜版木 36度摺り / 越前生漉奉書紙',
-        image: 'https://images.unsplash.com/photo-1784015840304-ed5b010ba6dd?fm=jpg&q=60&w=3000&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1yZWxhdGVkfDE0fHx8ZW58MHx8fHx8',
-        desc: '江戸の彫師・摺師の技法を現代に蘇らせた復刻木版画。一般的な復刻版画の約15〜20倍という、気軽に手が出せない強気な設定価格の展示専用モデルです。',
-        marketRef: '一般的な復刻手摺り木版画の相場目安：約 28,000円 〜 55,000円',
-        priceDisplay: '980,000 円',
-        priceReadable: '九十八万円（特注漆塗り額装代込）',
-        priceValue: 980000
-      },
-      {
-        id: 'shop-shodo',
-        title: '禅語掛軸「本来無一物」真筆本表装',
-        spec: '古代墨・手漉き麻紙 / 西陣織本表装',
-        image: 'https://images.unsplash.com/photo-1704859997121-abfda972b66c?fm=jpg&q=60&w=3000&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D',
-        desc: '一呼吸のうちに揮毫された力強い墨跡を、西陣織の裂地（きれじ）で仕立てた茶掛軸。通常の現代書道作品の相場から大きく跳ね上がった、思わず二の足を踏む強気な価格設定です。',
-        marketRef: '一般的な現代書道掛軸の相場目安：約 40,000円 〜 90,000円',
-        priceDisplay: '1,250,000 円',
-        priceReadable: '百二十五万円（西陣織特装表装料込）',
-        priceValue: 1250000
-      },
-      {
-        id: 'shop-kimono',
-        title: '本手描友禅 訪問着「四季花鳥風月図」',
-        spec: '正絹 丹後ちりめん / 金駒刺繍・本金箔加工',
-        image: 'https://images.unsplash.com/photo-1789882293195-d29f92e9730f?fm=jpg&q=60&w=3000&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=NHwxMjA3fDA%3D',
-        desc: '一反の白生地に熟練の絵師が半年をかけて四季の草花を描き上げた一点物。通常の訪問着の相場を大きく超える、容易には手が出ない高額な参考設定が施されています。',
-        marketRef: '一般的な正絹訪問着の相場目安：約 180,000円 〜 350,000円',
-        priceDisplay: '1,850,000 円',
-        priceReadable: '百八十五万円（仮絵羽・展示非売品）',
-        priceValue: 1850000
-      }
-    ];
-
-    // 2. ギャラリーカードの描画とフィルタリング
-    const artsGrid = document.getElementById('arts-grid');
-    const filterBtns = document.querySelectorAll('.filter-btn');
-    let currentCategoryFilter = 'all';
-    let currentSearchQuery = '';
-
-    function renderCards(filter = 'all') {
-      currentCategoryFilter = filter;
-      artsGrid.innerHTML = '';
-      const filtered = filter === 'all' 
-        ? artsData 
-        : artsData.filter(item => item.category === filter);
-
-      filtered.forEach(item => {
-        const card = document.createElement('article');
-        card.className = 'art-card searchable-item';
-        card.dataset.artId = item.id;
-        card.innerHTML = `
-          <div class="art-img-wrap">
-            <img src="${item.image}" alt="${item.title}" loading="lazy">
-            <span class="art-tag">${item.categoryLabel}</span>
-          </div>
-          <div class="art-body">
-            <div>
-              <h3 class="art-title">${item.title}</h3>
-              <div class="art-subtitle">${item.subtitle}</div>
-              <p class="art-excerpt">${item.excerpt}</p>
+    <!-- =========================================================
+         画面1：ネコ基地（ロビー）
+         ========================================================= -->
+    <div id="lobby-screen" class="screen active">
+        <!-- 上部ステータスバー -->
+        <div id="lobby-top-bar">
+            <div class="chapter-badge" id="lobby-chapter-badge">日本編 第1章</div>
+            <div class="currency-group">
+                <div class="currency-pill">
+                    <span class="currency-label">XP</span>
+                    <span id="lobby-xp-text">1,500</span>
+                </div>
+                <div class="currency-pill">
+                    <span class="currency-label">ネコ缶</span>
+                    <span id="lobby-catfood-text">150</span>
+                </div>
             </div>
-            <span class="art-more">歴史と極意を紐解く &rarr;</span>
-          </div>
-        `;
-        card.addEventListener('click', () => openModal(item));
-        artsGrid.appendChild(card);
-      });
+        </div>
 
-      // 検索キーワードが入力されている場合は再適用
-      if (currentSearchQuery.trim() !== '') {
-        applySiteSearch(currentSearchQuery, false);
-      }
+        <!-- 中央エリア（ネコ基地＋ふすま＋ステージ出撃カード） -->
+        <div id="lobby-center">
+            <div id="base-visual-area">
+                <div id="cat-speech-bubble">
+                    にゃんこ軍団、出撃準備完了だにゃ！ステージを選んで「戦闘開始!!」を押すにゃ！
+                </div>
+                <canvas id="lobby-base-canvas" width="380" height="280"></canvas>
+
+                <!-- ふすま（タップギミック） -->
+                <div id="fusuma-box" title="ふすまをタップ！">
+                    <span class="fusuma-tag">タップ!</span>
+                    <div class="fusuma-door-line"></div>
+                    <div class="fusuma-handle left"></div>
+                    <div class="fusuma-handle right"></div>
+                </div>
+            </div>
+
+            <!-- ステージ選択＆戦闘開始パネル -->
+            <div id="stage-card-panel">
+                <div class="stage-card-header">出撃ステージ選択</div>
+                <div class="stage-selector-row">
+                    <button class="stage-nav-btn" id="prev-stage-btn">◀</button>
+                    <div id="lobby-stage-info">
+                        <div id="lobby-stage-name">日本編 福岡県</div>
+                        <div id="lobby-stage-meta">
+                            <span>敵城HP: 12000</span>
+                            <span>報酬: +1200 XP</span>
+                        </div>
+                        <div id="lobby-clear-badge" class="clear-badge unclear">未クリア</div>
+                    </div>
+                    <button class="stage-nav-btn" id="next-stage-btn">▶</button>
+                </div>
+
+                <button id="start-battle-btn">戦闘開始!!</button>
+            </div>
+        </div>
+
+        <!-- 下部メニューバー -->
+        <div id="lobby-bottom-nav">
+            <button class="lobby-nav-btn" data-menu="powerup">
+                <span class="coming-soon-pill">準備中</span>
+                <span class="lobby-nav-icon">💪</span>
+                <span class="lobby-nav-label">パワーアップ</span>
+            </button>
+            <button class="lobby-nav-btn" data-menu="equip">
+                <span class="coming-soon-pill">準備中</span>
+                <span class="lobby-nav-icon">⚔️</span>
+                <span class="lobby-nav-label">キャラ編成</span>
+            </button>
+            <button class="lobby-nav-btn" data-menu="gacha">
+                <span class="coming-soon-pill">準備中</span>
+                <span class="lobby-nav-icon">🎰</span>
+                <span class="lobby-nav-label">ネコガチャ</span>
+            </button>
+            <button class="lobby-nav-btn" data-menu="treasure">
+                <span class="coming-soon-pill">準備中</span>
+                <span class="lobby-nav-icon">👑</span>
+                <span class="lobby-nav-label">お宝一覧</span>
+            </button>
+            <button class="lobby-nav-btn" data-menu="zukan">
+                <span class="coming-soon-pill">準備中</span>
+                <span class="lobby-nav-icon">📖</span>
+                <span class="lobby-nav-label">にゃんこ図鑑</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- =========================================================
+         画面2：バトル画面
+         ========================================================= -->
+    <div id="battle-screen" class="screen">
+        <!-- 上部HUD -->
+        <div id="top-hud">
+            <div class="top-left-controls">
+                <button id="retreat-btn" class="hud-btn retreat">◀ 基地へ</button>
+                <button id="speed-btn" class="hud-btn">1x</button>
+                <button id="pause-btn" class="hud-btn">停止</button>
+                <button id="ai-btn" class="hud-btn" title="ニャンピュータ自動戦闘ON/OFF [Aキー]">🤖 AI:OFF</button>
+                <button id="expand-btn" class="hud-btn" title="スペースキーでも切替可能">全体視点 [Space]</button>
+            </div>
+
+            <div id="castle-hp-container">
+                <div class="castle-status enemy" id="enemy-castle-hud">敵城: 12000</div>
+                <div class="castle-status ally" id="ally-castle-hud">自城: 10000</div>
+            </div>
+
+            <div id="money-display" class="hud-box">
+                <div id="money-text">0 / 1500 円</div>
+                <div id="unit-count-text">出撃: 0 / 50</div>
+            </div>
+        </div>
+
+        <!-- ニャンピュータ稼働バナー -->
+        <div id="ai-banner">🤖 ニャンピュータ稼働中：<span id="ai-thought-text">戦況分析中...</span></div>
+
+        <!-- バトルキャンバス -->
+        <div id="canvas-container">
+            <canvas id="battle-canvas"></canvas>
+            <div id="camera-controls">
+                <button class="cam-btn" id="cam-left" title="敵城側へカメラ移動">◀</button>
+                <button class="cam-btn" id="cam-right" title="自城側へカメラ移動">▶</button>
+            </div>
+        </div>
+
+        <!-- 下部操作パネル -->
+        <div id="bottom-panel">
+            <!-- 働きネコ -->
+            <button id="worker-btn" title="働きネコ強化 [Wキー]">
+                <div class="worker-title">働きネコ</div>
+                <div class="worker-icon">😼</div>
+                <div class="worker-lv" id="worker-lv-text">Lv.1</div>
+                <div class="worker-cost" id="worker-cost-text">280円</div>
+            </button>
+
+            <!-- 出撃スロット（10枠） -->
+            <div id="slot-grid"></div>
+
+            <!-- にゃんこ砲 -->
+            <button id="cannon-btn" disabled title="にゃんこ砲発射 [Cキー]">
+                <div id="cannon-fill"></div>
+                <div class="cannon-title">にゃんこ砲 [C]</div>
+                <div class="cannon-icon">⚡</div>
+                <div class="cannon-status" id="cannon-status-text">充電 0%</div>
+            </button>
+        </div>
+
+        <!-- 勝敗モーダル -->
+        <div id="result-modal">
+            <div id="result-title">完全勝利！！</div>
+            <div id="result-sub">敵の城を破壊しました！</div>
+            <div id="result-reward">獲得XP: +1,200 XP</div>
+            <div class="result-btn-row">
+                <button id="to-lobby-btn" class="modal-btn">ネコ基地へ戻る</button>
+                <button id="restart-btn" class="modal-btn secondary">再戦する</button>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<script>
+/**
+ * にゃんこ大戦争 - ネコ基地ロビー＆戦闘コアエンジン（ニャンピュータ搭載）
+ */
+
+// ==========================================
+// 0. プレイヤーセーブデータ（XP・ネコ缶・クリア状況）
+// ==========================================
+const playerData = {
+    xp: 1500,
+    catFood: 150,
+    clearedStages: [false, false, false],
+    fusumaClicks: 0,
+    fusumaRewardClaimed: false
+};
+
+// ==========================================
+// 1. 味方キャラクターマスターデータ（10体フル編成）
+// ==========================================
+const ALLY_UNITS = [
+    {
+        id: 'cat',
+        name: 'ネコ',
+        cost: 75,
+        hp: 1000,
+        atk: 120,
+        range: 140,
+        speed: 2.2,
+        kb: 3,
+        attackInterval: 38,
+        windup: 8,
+        cooldown: 60,
+        areaAttack: false,
+        traits: [],
+        abilities: {},
+        bodyType: 'basic',
+        color: '#ffffff',
+        scale: 0.78
+    },
+    {
+        id: 'tank',
+        name: 'タンクネコ',
+        cost: 150,
+        hp: 4000,
+        atk: 40,
+        range: 110,
+        speed: 1.6,
+        kb: 1,
+        attackInterval: 65,
+        windup: 10,
+        cooldown: 60,
+        areaAttack: true,
+        traits: [],
+        abilities: {},
+        bodyType: 'tall',
+        color: '#ffffff',
+        scale: 0.88
+    },
+    {
+        id: 'axe',
+        name: 'バトルネコ',
+        cost: 300,
+        hp: 2000,
+        atk: 380,
+        range: 150,
+        speed: 2.5,
+        kb: 3,
+        attackInterval: 35,
+        windup: 9,
+        cooldown: 75,
+        areaAttack: false,
+        traits: ['red'],
+        abilities: { strongAgainst: true },
+        bodyType: 'axe',
+        color: '#ffffff',
+        scale: 0.82
+    },
+    {
+        id: 'gross',
+        name: 'キモネコ',
+        cost: 600,
+        hp: 3200,
+        atk: 850,
+        range: 350,
+        speed: 2.0,
+        kb: 3,
+        attackInterval: 55,
+        windup: 12,
+        cooldown: 110,
+        areaAttack: false,
+        traits: ['alien'],
+        abilities: { strongAgainst: true },
+        bodyType: 'legs',
+        color: '#ffffff',
+        scale: 0.92
+    },
+    {
+        id: 'cow',
+        name: 'ウシネコ',
+        cost: 750,
+        hp: 3500,
+        atk: 320,
+        range: 140,
+        speed: 6.8,
+        kb: 4,
+        attackInterval: 14,
+        windup: 3,
+        cooldown: 100,
+        areaAttack: false,
+        traits: [],
+        abilities: {},
+        bodyType: 'cow',
+        color: '#ffffff',
+        scale: 0.88
+    },
+    {
+        id: 'bird',
+        name: 'ネコノトリ',
+        cost: 975,
+        hp: 2600,
+        atk: 1350,
+        range: 210,
+        speed: 2.1,
+        kb: 4,
+        attackInterval: 60,
+        windup: 14,
+        cooldown: 140,
+        areaAttack: true,
+        traits: [],
+        abilities: {},
+        bodyType: 'bird',
+        color: '#ffffff',
+        scale: 0.95
+    },
+    {
+        id: 'fish',
+        name: 'ネコフィッシュ',
+        cost: 1200,
+        hp: 5800,
+        atk: 1600,
+        range: 155,
+        speed: 2.3,
+        kb: 3,
+        attackInterval: 48,
+        windup: 11,
+        cooldown: 160,
+        areaAttack: false,
+        traits: ['red'],
+        abilities: { strongAgainst: true, critChance: 0.15 },
+        bodyType: 'fish',
+        color: '#ffffff',
+        scale: 0.92
+    },
+    {
+        id: 'lizard',
+        name: 'ネコトカゲ',
+        cost: 1500,
+        hp: 4500,
+        atk: 2400,
+        range: 400,
+        speed: 2.0,
+        kb: 3,
+        attackInterval: 78,
+        windup: 16,
+        cooldown: 220,
+        areaAttack: false,
+        traits: [],
+        abilities: {},
+        bodyType: 'lizard',
+        color: '#ffffff',
+        scale: 1.0
+    },
+    {
+        id: 'titan',
+        name: '巨神ネコ',
+        cost: 1950,
+        hp: 13500,
+        atk: 3200,
+        range: 160,
+        speed: 1.8,
+        kb: 1,
+        attackInterval: 72,
+        windup: 18,
+        cooldown: 280,
+        areaAttack: true,
+        traits: [],
+        abilities: { knockbackChance: 0.35 },
+        bodyType: 'titan',
+        color: '#ffffff',
+        scale: 1.18
+    },
+    {
+        id: 'bahamut',
+        name: 'ネコムート',
+        cost: 4500,
+        hp: 24000,
+        atk: 18500,
+        range: 440,
+        speed: 1.4,
+        kb: 3,
+        attackInterval: 220,
+        windup: 55,
+        cooldown: 950,
+        areaAttack: true,
+        traits: [],
+        abilities: { massiveDamage: false },
+        bodyType: 'dragon',
+        color: '#2a223d',
+        scale: 1.4
+    }
+];
+
+// ==========================================
+// 2. 敵キャラクターマスターデータ
+// ==========================================
+const ENEMY_TYPES = {
+    doge: {
+        name: 'わんこ',
+        hp: 600,
+        atk: 90,
+        range: 120,
+        speed: 2.1,
+        kb: 3,
+        attackInterval: 42,
+        windup: 8,
+        areaAttack: false,
+        reward: 80,
+        trait: 'white',
+        bodyType: 'doge',
+        color: '#f7f3e8',
+        scale: 0.78
+    },
+    snache: {
+        name: 'にょろ',
+        hp: 900,
+        atk: 140,
+        range: 130,
+        speed: 2.6,
+        kb: 3,
+        attackInterval: 34,
+        windup: 7,
+        areaAttack: false,
+        reward: 110,
+        trait: 'white',
+        bodyType: 'snache',
+        color: '#e8f5e9',
+        scale: 0.82
+    },
+    thoseGuys: {
+        name: '例のヤツ',
+        hp: 1400,
+        atk: 210,
+        range: 135,
+        speed: 2.0,
+        kb: 4,
+        attackInterval: 38,
+        windup: 8,
+        areaAttack: false,
+        reward: 160,
+        trait: 'white',
+        bodyType: 'stickman',
+        color: '#ffffff',
+        scale: 0.88
+    },
+    pigge: {
+        name: 'ブタヤロウ',
+        hp: 6500,
+        atk: 580,
+        range: 150,
+        speed: 1.5,
+        kb: 2,
+        attackInterval: 50,
+        windup: 12,
+        areaAttack: true,
+        reward: 650,
+        trait: 'red',
+        bodyType: 'pigge',
+        color: '#ff8a80',
+        scale: 1.05
+    },
+    gory: {
+        name: 'ゴリさん',
+        hp: 8500,
+        atk: 1150,
+        range: 160,
+        speed: 3.1,
+        kb: 3,
+        attackInterval: 26,
+        windup: 6,
+        areaAttack: true,
+        reward: 900,
+        trait: 'white',
+        bodyType: 'gory',
+        color: '#d7ccc8',
+        scale: 1.12
+    },
+    teacherBunBun: {
+        name: 'ぶんぶん先生',
+        hp: 58000,
+        atk: 4200,
+        range: 200,
+        speed: 3.3,
+        kb: 5,
+        attackInterval: 28,
+        windup: 8,
+        areaAttack: true,
+        reward: 4500,
+        trait: 'floating',
+        isBoss: true,
+        bodyType: 'bunbun',
+        color: '#ffe0b2',
+        scale: 1.55
+    },
+    alienBear: {
+        name: 'エリザベス56世',
+        hp: 65000,
+        atk: 3600,
+        range: 320,
+        speed: 1.8,
+        kb: 4,
+        attackInterval: 75,
+        windup: 20,
+        areaAttack: true,
+        waveLevel: 3,
+        reward: 5000,
+        trait: 'alien',
+        isBoss: true,
+        bodyType: 'alienPig',
+        color: '#4dd0e1',
+        scale: 1.5
+    }
+};
+
+// ==========================================
+// 3. ステージ構成データ
+// ==========================================
+const STAGES = [
+    {
+        chapter: '日本編 第1章',
+        name: '福岡県（基本ステージ）',
+        xpReward: 1200,
+        bgTop: '#6ec6ff',
+        bgBottom: '#e1f5fe',
+        groundColor: '#689f38',
+        castleHp: 12000,
+        castleTriggerHp: 8000,
+        bossWave: [
+            { type: 'pigge', count: 2, interval: 90 },
+            { type: 'gory', count: 1, interval: 60 }
+        ],
+        spawns: [
+            { time: 60, type: 'doge', repeat: 999, interval: 150 },
+            { time: 240, type: 'snache', repeat: 999, interval: 220 },
+            { time: 500, type: 'thoseGuys', repeat: 999, interval: 320 },
+            { time: 900, type: 'pigge', repeat: 999, interval: 650 }
+        ]
+    },
+    {
+        chapter: '日本編 第3章',
+        name: '西表島（ぶんぶん先生襲来）',
+        xpReward: 4800,
+        bgTop: '#ff8a65',
+        bgBottom: '#ffe0b2',
+        groundColor: '#5d4037',
+        castleHp: 35000,
+        castleTriggerHp: 28000,
+        bossWave: [
+            { type: 'teacherBunBun', count: 1, interval: 10 },
+            { type: 'gory', count: 2, interval: 140 }
+        ],
+        spawns: [
+            { time: 40, type: 'snache', repeat: 999, interval: 130 },
+            { time: 180, type: 'thoseGuys', repeat: 999, interval: 200 },
+            { time: 450, type: 'gory', repeat: 999, interval: 420 },
+            { time: 750, type: 'pigge', repeat: 999, interval: 520 }
+        ]
+    },
+    {
+        chapter: '未来編 第1章',
+        name: '月（波動ボス・エリザベス）',
+        xpReward: 9500,
+        bgTop: '#1a237e',
+        bgBottom: '#3949ab',
+        groundColor: '#37474f',
+        castleHp: 50000,
+        castleTriggerHp: 40000,
+        bossWave: [
+            { type: 'alienBear', count: 1, interval: 10 },
+            { type: 'gory', count: 3, interval: 110 }
+        ],
+        spawns: [
+            { time: 50, type: 'thoseGuys', repeat: 999, interval: 140 },
+            { time: 220, type: 'pigge', repeat: 999, interval: 360 },
+            { time: 400, type: 'gory', repeat: 999, interval: 340 }
+        ]
+    }
+];
+
+// ==========================================
+// 4. ゲーム状態管理オブジェクト
+// ==========================================
+const FIELD_WIDTH = 1450;
+const ALLY_CASTLE_X = 1320;
+const ENEMY_CASTLE_X = 130;
+const MAX_ACTIVE_UNITS = 50;
+
+const state = {
+    currentScreen: 'lobby', // 'lobby' or 'battle'
+    isExpanded: false,      // スペースキーで相手基地〜自基地まで全体視点にした状態
+    aiEnabled: false,       // ニャンピュータ（オート戦闘AI）有効フラグ
+    aiDecisionTimer: 0,
+    aiStatusText: '待機中',
+    stageIndex: 0,
+    frame: 0,
+    lobbyAnimFrame: 0,
+    speedMultiplier: 1,
+    paused: false,
+    gameOver: false,
+    victory: false,
+
+    // カメラ位置とズーム倍率
+    cameraX: 700,
+    zoomScale: 1,
+    isDragging: false,
+    dragStartX: 0,
+    cameraStartX: 0,
+
+    // 資金＆働きネコ
+    money: 0,
+    workerLevel: 1,
+    maxWorkerLevel: 8,
+
+    // にゃんこ砲
+    cannonCharge: 0,
+    cannonMaxCharge: 1800,
+    cannonFiring: false,
+    cannonBeamX: 0,
+
+    // 城HP
+    allyCastleHp: 10000,
+    allyCastleMaxHp: 10000,
+    enemyCastleHp: 12000,
+    enemyCastleMaxHp: 12000,
+    bossTriggered: false,
+
+    // エンティティリスト
+    allies: [],
+    enemies: [],
+    dyingEnemies: [], // 撃破時に後ろへふっとばされる敵の演出リスト
+    effects: [],
+    waves: [],
+    floatingTexts: [],
+
+    // スロットクールダウン & スポーン管理
+    slotCooldowns: new Array(ALLY_UNITS.length).fill(0),
+    spawnTimers: [],
+    bossQueue: [],
+
+    // 画面揺れ
+    shakeFrames: 0,
+    shakeIntensity: 0
+};
+
+// ==========================================
+// 5. 画面遷移＆ロビーUI管理
+// ==========================================
+const gameWrapper = document.getElementById('game-wrapper');
+const lobbyScreen = document.getElementById('lobby-screen');
+const battleScreen = document.getElementById('battle-screen');
+const lobbyCanvas = document.getElementById('lobby-base-canvas');
+const lobbyCtx = lobbyCanvas.getContext('2d');
+
+function setExpandedView(expand) {
+    state.isExpanded = expand;
+    gameWrapper.classList.toggle('expanded', expand);
+    const expandBtn = document.getElementById('expand-btn');
+    if (expandBtn) {
+        expandBtn.textContent = expand ? '通常視点 [Space]' : '全体視点 [Space]';
+        expandBtn.classList.toggle('active', expand);
+    }
+    // トランジション完了後と即時でキャンバスサイズ・ズームを再計算
+    resizeCanvas();
+    setTimeout(resizeCanvas, 220);
+}
+
+function toggleBattleExpand() {
+    if (state.currentScreen !== 'battle') return;
+    setExpandedView(!state.isExpanded);
+}
+
+function toggleBattleAI() {
+    if (state.currentScreen !== 'battle') return;
+    state.aiEnabled = !state.aiEnabled;
+    updateAIButtonUI();
+    if (state.aiEnabled) {
+        addFloatingText(ALLY_CASTLE_X - 70, canvas.height - 195, 'ニャンピュータ起動！', '#00e5ff', 15);
+    }
+}
+
+function updateAIButtonUI() {
+    const aiBtn = document.getElementById('ai-btn');
+    const aiBanner = document.getElementById('ai-banner');
+    if (!aiBtn || !aiBanner) return;
+
+    aiBtn.textContent = state.aiEnabled ? '🤖 AI:ON' : '🤖 AI:OFF';
+    aiBtn.classList.toggle('ai-active', state.aiEnabled);
+    aiBanner.style.display = state.aiEnabled ? 'block' : 'none';
+}
+
+function switchScreen(screenName) {
+    state.currentScreen = screenName;
+    if (screenName === 'lobby') {
+        setExpandedView(false); // ロビーに戻る際は見やすいコンパクトサイズに戻す
+        lobbyScreen.classList.add('active');
+        battleScreen.classList.remove('active');
+        updateLobbyUI();
+    } else {
+        lobbyScreen.classList.remove('active');
+        battleScreen.classList.add('active');
+        resizeCanvas();
+        initStage(state.stageIndex);
+    }
+}
+
+function updateLobbyUI() {
+    const stg = STAGES[state.stageIndex];
+    document.getElementById('lobby-chapter-badge').textContent = stg.chapter;
+    document.getElementById('lobby-xp-text').textContent = playerData.xp.toLocaleString();
+    document.getElementById('lobby-catfood-text').textContent = playerData.catFood.toLocaleString();
+
+    document.getElementById('lobby-stage-name').textContent = stg.name;
+    document.getElementById('lobby-stage-meta').innerHTML = `
+        <span>敵城HP: ${stg.castleHp.toLocaleString()}</span>
+        <span>報酬: +${stg.xpReward.toLocaleString()} XP</span>
+    `;
+
+    const badge = document.getElementById('lobby-clear-badge');
+    if (playerData.clearedStages[state.stageIndex]) {
+        badge.textContent = '★ 制圧済み';
+        badge.classList.remove('unclear');
+    } else {
+        badge.textContent = '未クリア';
+        badge.classList.add('unclear');
+    }
+}
+
+// ロビー内のステージ切替
+document.getElementById('prev-stage-btn').addEventListener('click', () => {
+    state.stageIndex = (state.stageIndex - 1 + STAGES.length) % STAGES.length;
+    updateLobbyUI();
+});
+
+document.getElementById('next-stage-btn').addEventListener('click', () => {
+    state.stageIndex = (state.stageIndex + 1) % STAGES.length;
+    updateLobbyUI();
+});
+
+// 戦闘開始ボタン
+document.getElementById('start-battle-btn').addEventListener('click', () => {
+    switchScreen('battle');
+});
+
+// 基地へ戻る（撤退）ボタン
+document.getElementById('retreat-btn').addEventListener('click', () => {
+    switchScreen('lobby');
+});
+
+document.getElementById('to-lobby-btn').addEventListener('click', () => {
+    switchScreen('lobby');
+});
+
+// ふすまギミック（本家の「ふすまを開けるとネコ缶がもらえる」小ネタ）
+const FUSUMA_MESSAGES = [
+    'にゃんこ軍団は毎日世界侵略の準備中だにゃ！',
+    '働きネコを早めにLvアップさせると大型キャラが出しやすいにゃ！',
+    '壁役の「ネコ」と「タンクネコ」を連打して前線を守るのが基本だにゃ！',
+    'ふすまを何度も開けてくれてありがとうにゃ！ネコ缶 +30 プレゼントだにゃ！！'
+];
+
+document.getElementById('fusuma-box').addEventListener('click', () => {
+    playerData.fusumaClicks++;
+    const bubble = document.getElementById('cat-speech-bubble');
+    if (playerData.fusumaClicks === 5 && !playerData.fusumaRewardClaimed) {
+        playerData.fusumaRewardClaimed = true;
+        playerData.catFood += 30;
+        bubble.textContent = FUSUMA_MESSAGES[3];
+        updateLobbyUI();
+    } else {
+        const msg = FUSUMA_MESSAGES[(playerData.fusumaClicks - 1) % 3];
+        bubble.textContent = msg;
+    }
+});
+
+// 下部メニューボタン
+const MENU_HINTS = {
+    powerup: '【パワーアップ】現在は戦闘システム特化モード中です！戦闘中の「🤖 AI」ボタンで自動戦闘も試せますにゃ！',
+    equip: '【キャラ編成】基本10体フル編成で出撃中だにゃ！',
+    gacha: '【ネコガチャ】現在は戦闘システム特化モード中ですにゃ！',
+    treasure: '【お宝一覧】ステージを制圧して日本編・未来編クリアを目指すにゃ！',
+    zukan: '【にゃんこ図鑑】各ステージで強敵ボスたちと戦ってみるにゃ！'
+};
+
+document.querySelectorAll('.lobby-nav-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+        const key = btn.dataset.menu;
+        document.getElementById('cat-speech-bubble').textContent = MENU_HINTS[key];
+    });
+});
+
+// ロビーのネコ基地キャンバスアニメーション描画
+function renderLobbyBase() {
+    const W = lobbyCanvas.width;
+    const H = lobbyCanvas.height;
+    state.lobbyAnimFrame++;
+
+    lobbyCtx.clearRect(0, 0, W, H);
+
+    // 基地の城壁（右側）
+    const castleX = W * 0.65;
+    const groundY = H - 12;
+
+    lobbyCtx.save();
+    lobbyCtx.translate(castleX, groundY);
+    lobbyCtx.scale(0.82, 0.82);
+
+    lobbyCtx.fillStyle = '#eeeeee';
+    lobbyCtx.strokeStyle = '#222';
+    lobbyCtx.lineWidth = 4;
+    lobbyCtx.fillRect(-55, -170, 110, 170);
+    lobbyCtx.strokeRect(-55, -170, 110, 170);
+
+    // ネコ耳屋根
+    lobbyCtx.fillStyle = '#ffffff';
+    lobbyCtx.beginPath();
+    lobbyCtx.moveTo(-55, -170);
+    lobbyCtx.lineTo(-45, -212);
+    lobbyCtx.lineTo(-15, -170);
+    lobbyCtx.moveTo(15, -170);
+    lobbyCtx.lineTo(45, -212);
+    lobbyCtx.lineTo(55, -170);
+    lobbyCtx.fill();
+    lobbyCtx.stroke();
+
+    // 城の顔
+    lobbyCtx.fillStyle = '#222';
+    lobbyCtx.beginPath();
+    lobbyCtx.arc(-20, -125, 5, 0, Math.PI * 2);
+    lobbyCtx.arc(20, -125, 5, 0, Math.PI * 2);
+    lobbyCtx.fill();
+
+    lobbyCtx.beginPath();
+    lobbyCtx.arc(-6, -110, 6, 0, Math.PI);
+    lobbyCtx.arc(6, -110, 6, 0, Math.PI);
+    lobbyCtx.stroke();
+    lobbyCtx.restore();
+
+    // 基地の周りを歩くネコたち
+    const walkX1 = castleX - 95 + Math.sin(state.lobbyAnimFrame * 0.03) * 28;
+    const walkX2 = castleX - 40 + Math.cos(state.lobbyAnimFrame * 0.025) * 22;
+
+    drawCatSprite(lobbyCtx, 'basic', walkX1, groundY, 0.85, state.lobbyAnimFrame, false, false);
+    drawCatSprite(lobbyCtx, 'tall', walkX2, groundY, 0.85, state.lobbyAnimFrame + 20, false, false);
+}
+
+// ==========================================
+// 6. DOM要素とバトルキャンバス初期化
+// ==========================================
+const canvas = document.getElementById('battle-canvas');
+const ctx = canvas.getContext('2d');
+const canvasContainer = document.getElementById('canvas-container');
+
+function resizeCanvas() {
+    canvas.width = canvasContainer.clientWidth;
+    canvas.height = canvasContainer.clientHeight;
+    // 全体視点モード時は戦場全体（FIELD_WIDTH）が画面幅に収まるズーム倍率を計算
+    if (state.isExpanded && canvas.width > 0) {
+        state.zoomScale = Math.min(1, canvas.width / FIELD_WIDTH);
+    } else {
+        state.zoomScale = 1;
+    }
+    clampCamera();
+}
+window.addEventListener('resize', resizeCanvas);
+
+function clampCamera() {
+    const visibleWorldWidth = canvas.width / (state.zoomScale || 1);
+    if (visibleWorldWidth >= FIELD_WIDTH) {
+        // 相手基地と自基地が両方画面に収まる中央位置へ固定
+        state.cameraX = (FIELD_WIDTH - visibleWorldWidth) / 2;
+    } else {
+        const maxCam = Math.max(0, FIELD_WIDTH - visibleWorldWidth);
+        state.cameraX = Math.max(0, Math.min(maxCam, state.cameraX));
+    }
+}
+
+// ==========================================
+// 7. UI構築（出撃スロット10枠生成）
+// ==========================================
+const slotGrid = document.getElementById('slot-grid');
+const slotElements = [];
+
+function buildSlotUI() {
+    slotGrid.innerHTML = '';
+    slotElements.length = 0;
+
+    ALLY_UNITS.forEach((unit, idx) => {
+        const slot = document.createElement('div');
+        slot.className = 'unit-slot';
+        slot.dataset.index = idx;
+
+        const keyNum = idx === 9 ? '0' : (idx + 1).toString();
+        slot.innerHTML = `
+            <span class="slot-key">${keyNum}</span>
+            <div class="slot-char-name">${unit.name}</div>
+            <div class="slot-visual">
+                <canvas class="slot-icon-canvas" width="44" height="30"></canvas>
+            </div>
+            <div class="slot-cost">${unit.cost}円</div>
+            <div class="cd-overlay"></div>
+            <div class="cd-bar"></div>
+        `;
+
+        const iconCanvas = slot.querySelector('.slot-icon-canvas');
+        const iconCtx = iconCanvas.getContext('2d');
+        drawCatSprite(iconCtx, unit.bodyType, 22, 26, 0.38, 0, false, false);
+
+        slot.addEventListener('click', () => deployUnit(idx));
+        slotGrid.appendChild(slot);
+
+        slotElements.push({
+            el: slot,
+            cdOverlay: slot.querySelector('.cd-overlay'),
+            cdBar: slot.querySelector('.cd-bar')
+        });
+    });
+}
+
+// ==========================================
+// 8. 働きネコ＆にゃんこ砲計算ロジック
+// ==========================================
+function getMaxMoney() {
+    return 1500 + (state.workerLevel - 1) * 1500;
+}
+
+function getMoneyIncomePerFrame() {
+    return (1.6 + (state.workerLevel - 1) * 0.95);
+}
+
+function getWorkerUpgradeCost() {
+    if (state.workerLevel >= state.maxWorkerLevel) return null;
+    return state.workerLevel * 280;
+}
+
+function upgradeWorker() {
+    if (state.currentScreen !== 'battle' || state.gameOver || state.paused) return;
+    const cost = getWorkerUpgradeCost();
+    if (cost !== null && state.money >= cost) {
+        state.money -= cost;
+        state.workerLevel++;
+        addFloatingText(ALLY_CASTLE_X - 30, canvas.height - 160, `働きネコ Lv.${state.workerLevel}！`, '#ffeb3b', 16);
+    }
+}
+
+function fireCatCannon() {
+    if (state.currentScreen !== 'battle' || state.gameOver || state.paused) return;
+    if (state.cannonCharge < state.cannonMaxCharge) return;
+
+    state.cannonCharge = 0;
+    state.cannonFiring = true;
+    state.cannonBeamX = ALLY_CASTLE_X - 45;
+    triggerShake(15, 8);
+    addFloatingText(ALLY_CASTLE_X - 60, canvas.height - 180, 'にゃんこ砲 発射！！', '#00e5ff', 18);
+}
+
+// ==========================================
+// 9. ユニット出撃・生成ロジック
+// ==========================================
+function deployUnit(index) {
+    if (state.currentScreen !== 'battle' || state.gameOver || state.paused) return;
+    const unit = ALLY_UNITS[index];
+    if (!unit) return;
+
+    if (state.slotCooldowns[index] > 0) return;
+    if (state.money < unit.cost) return;
+    if (state.allies.length >= MAX_ACTIVE_UNITS) {
+        addFloatingText(ALLY_CASTLE_X - 45, canvas.height - 140, '出撃上限です！', '#ff5252', 13);
+        return false;
     }
 
-    filterBtns.forEach(btn => {
-      btn.addEventListener('click', () => {
-        filterBtns.forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-        renderCards(btn.dataset.filter);
-      });
+    state.money -= unit.cost;
+    state.slotCooldowns[index] = unit.cooldown;
+
+    const yOffset = (Math.random() - 0.5) * 14;
+    state.allies.push({
+        uid: Math.random(),
+        def: unit,
+        x: ALLY_CASTLE_X - 35,
+        yOffset: yOffset,
+        hp: unit.hp,
+        maxHp: unit.hp,
+        nextKbHp: unit.hp - (unit.hp / unit.kb),
+        kbStep: unit.hp / unit.kb,
+        state: 'walk',
+        stateTimer: 0,
+        animFrame: Math.random() * 100,
+        kbVelocity: 0,
+        freezeTimer: 0,
+        flashTimer: 0
+    });
+    return true;
+}
+
+function spawnEnemy(typeKey) {
+    const def = ENEMY_TYPES[typeKey];
+    if (!def) return;
+
+    const yOffset = (Math.random() - 0.5) * 14;
+    state.enemies.push({
+        uid: Math.random(),
+        def: def,
+        x: ENEMY_CASTLE_X + 35,
+        yOffset: yOffset,
+        hp: def.hp,
+        maxHp: def.hp,
+        nextKbHp: def.hp - (def.hp / def.kb),
+        kbStep: def.hp / def.kb,
+        state: 'walk',
+        stateTimer: 0,
+        animFrame: Math.random() * 100,
+        kbVelocity: 0,
+        freezeTimer: 0,
+        flashTimer: 0
+    });
+}
+
+// ==========================================
+// 9.5 ニャンピュータ（オート戦闘AI）ロジック
+// ==========================================
+function updateNyanputerAI() {
+    if (!state.aiEnabled || state.paused || state.gameOver) return;
+
+    state.aiDecisionTimer++;
+    // 本家ニャンピュータのように人間らしい操作間隔（6フレームごと）で判断
+    if (state.aiDecisionTimer % 6 !== 0) return;
+
+    // 1. にゃんこ砲が100%溜まっていて敵がフィールドにいれば即発射
+    if (state.cannonCharge >= state.cannonMaxCharge && state.enemies.length > 0) {
+        fireCatCannon();
+        state.aiStatusText = 'にゃんこ砲 発射！';
+        return;
+    }
+
+    // 前線の危険度チェック（最も自城に近い敵の位置）
+    let closestEnemyX = ENEMY_CASTLE_X;
+    let hasRedEnemy = false;
+    let hasAlienEnemy = false;
+    let hasBoss = false;
+
+    state.enemies.forEach(e => {
+        if (e.x > closestEnemyX) closestEnemyX = e.x;
+        if (e.def.trait === 'red') hasRedEnemy = true;
+        if (e.def.trait === 'alien') hasAlienEnemy = true;
+        if (e.def.isBoss) hasBoss = true;
     });
 
-    renderCards();
+    const isEmergency = closestEnemyX > 880; // 敵が自城にかなり接近している状態
+    const isFrontlineStable = state.allies.length >= 4 && closestEnemyX < 850;
+    const workerCost = getWorkerUpgradeCost();
 
-    // 2-B. 幽玄堂 特別頒布室（ショップ）の描画と試算目録ロジック
-    const shopGrid = document.getElementById('shop-grid');
-    const ledgerList = document.getElementById('ledger-list');
-    const ledgerTotalAmount = document.getElementById('ledger-total-amount');
-    const clearLedgerBtn = document.getElementById('clear-ledger-btn');
-    const ledgerCheckoutBtn = document.getElementById('ledger-checkout-btn');
-    let selectedLedgerItems = [];
-
-    function renderShopItems() {
-      shopGrid.innerHTML = '';
-      shopItemsData.forEach(item => {
-        const card = document.createElement('article');
-        card.className = 'shop-card searchable-item';
-        card.innerHTML = `
-          <div class="shop-img-wrap">
-            <img src="${item.image}" alt="${item.title}" loading="lazy">
-            <span class="shop-status-badge">非売品・展示専用</span>
-          </div>
-          <div class="shop-body">
-            <div>
-              <h3 class="shop-item-title">${item.title}</h3>
-              <div class="shop-item-spec">${item.spec}</div>
-              <p class="shop-item-desc">${item.desc}</p>
-            </div>
-            <div>
-              <div class="shop-price-box">
-                <span class="shop-market-ref">${item.marketRef}</span>
-                <span class="shop-absurd-price">${item.priceDisplay}</span>
-                <span class="shop-price-note">${item.priceReadable}</span>
-              </div>
-              <div class="shop-card-actions">
-                <button type="button" class="shop-btn-estimate" data-shop-id="${item.id}">試算目録へ加える</button>
-                <button type="button" class="shop-btn-disabled" data-buy-attempt="${item.title}">購入不可</button>
-              </div>
-            </div>
-          </div>
-        `;
-        shopGrid.appendChild(card);
-      });
-
-      // 「試算目録へ加える」ボタンのイベント
-      shopGrid.querySelectorAll('.shop-btn-estimate').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const found = shopItemsData.find(s => s.id === btn.dataset.shopId);
-          if (found) {
-            selectedLedgerItems.push(found);
-            updateLedgerUI();
-            showToast(`「${found.title}」を試算目録に加えました（実際の購入はできません）`);
-          }
-        });
-      });
-
-      // 「購入不可」ボタン押下時の案内トースト
-      shopGrid.querySelectorAll('.shop-btn-disabled').forEach(btn => {
-        btn.addEventListener('click', () => {
-          showToast('当ショップは閲覧・試算専用の仮想展示室のため、実際にはご購入いただけません。');
-        });
-      });
-    }
-
-    function updateLedgerUI() {
-      if (selectedLedgerItems.length === 0) {
-        ledgerList.innerHTML = '<li style="color: var(--color-sumi-light); justify-content: center;">現在、試算目録に選ばれている作品はありません。上の「試算目録へ加える」から選択できます。</li>';
-        ledgerTotalAmount.textContent = '0 円';
-        return;
-      }
-
-      ledgerList.innerHTML = '';
-      let total = 0;
-      selectedLedgerItems.forEach((item, index) => {
-        total += item.priceValue;
-        const li = document.createElement('li');
-        li.innerHTML = `
-          <span><strong>${item.title}</strong>（${item.priceReadable}）</span>
-          <span style="display: inline-flex; align-items: center; gap: 0.8rem;">
-            <span style="color: var(--color-shu); font-weight: 600;">${item.priceDisplay}</span>
-            <button type="button" class="ledger-remove-btn" data-remove-idx="${index}">外す</button>
-          </span>
-        `;
-        ledgerList.appendChild(li);
-      });
-
-      ledgerList.querySelectorAll('.ledger-remove-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const idx = parseInt(btn.dataset.removeIdx, 10);
-          selectedLedgerItems.splice(idx, 1);
-          updateLedgerUI();
-        });
-      });
-
-      ledgerTotalAmount.textContent = `${total.toLocaleString('ja-JP')} 円`;
-    }
-
-    clearLedgerBtn.addEventListener('click', () => {
-      selectedLedgerItems = [];
-      updateLedgerUI();
-      showToast('試算目録を空にしました');
-    });
-
-    ledgerCheckoutBtn.addEventListener('click', () => {
-      showToast('展示専用アーカイブのため、決済および購入手続きは行えません。');
-    });
-
-    renderShopItems();
-
-    // 3. サイト内検索エンジン（全文検索・ハイライト・該当箇所への自動スクロール）
-    const searchInput = document.getElementById('site-search-input');
-    const searchClearBtn = document.getElementById('site-search-clear');
-    const searchStatusBar = document.getElementById('search-status-bar');
-    const searchStatusText = document.getElementById('search-status-text');
-    const searchResetBtn = document.getElementById('search-reset-btn');
-    const noSearchResults = document.getElementById('no-search-results');
-    const noSearchMsg = document.getElementById('no-search-msg');
-    const noSearchResetBtn = document.getElementById('no-search-reset-btn');
-    const secretArchivePanel = document.getElementById('secret-archive-panel');
-    const secretResetBtn = document.getElementById('secret-reset-btn');
-    const superArchivePanel = document.getElementById('super-archive-panel');
-    const superResetBtn = document.getElementById('super-reset-btn');
-    const heroSection = document.querySelector('.hero');
-    const studioSection = document.getElementById('studio');
-
-    // 特別検索キーワード定義
-    const specialSearchLinks = {
-      '淫夢の神': {
-        panel: secretArchivePanel,
-        url: 'https://www.youtube.com/watch?v=XWis3CSu2TA',
-        statusHtml: '「<strong>淫夢の神</strong>」の検索結果：<strong>1</strong> 件の秘伝記録がぴったり一致しました'
-      },
-      'スーパー': {
-        panel: superArchivePanel,
-        url: 'https://ja.wikipedia.org/wiki/%E3%83%81%E3%83%AB%E3%83%80',
-        statusHtml: '「<strong>スーパー</strong>」の検索結果：<strong>1</strong> 件の記号秘録（チルダ）がぴったり一致しました'
-      }
-    };
-
-    function escapeRegExp(str) {
-      return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    }
-
-    function clearHighlights(rootEl) {
-      const marks = rootEl.querySelectorAll('mark.search-highlight');
-      marks.forEach(mark => {
-        const parent = mark.parentNode;
-        parent.replaceChild(document.createTextNode(mark.textContent), mark);
-        parent.normalize();
-      });
-    }
-
-    function highlightTextNodes(element, regex) {
-      const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT, null, false);
-      const textNodes = [];
-      let node;
-      while ((node = walker.nextNode())) {
-        if (node.parentNode && ['SCRIPT', 'STYLE', 'MARK'].includes(node.parentNode.tagName)) continue;
-        if (regex.test(node.nodeValue)) {
-          textNodes.push(node);
+    // 2. 戦線が安定している時は働きネコLvを優先して上げる
+    if (!isEmergency && workerCost !== null && state.money >= workerCost) {
+        if (state.workerLevel <= 3 || isFrontlineStable) {
+            upgradeWorker();
+            state.aiStatusText = `働きネコ強化 (Lv.${state.workerLevel})`;
+            return;
         }
-        regex.lastIndex = 0;
-      }
-
-      textNodes.forEach(textNode => {
-        const frag = document.createDocumentFragment();
-        const text = textNode.nodeValue;
-        let lastIdx = 0;
-        let match;
-        regex.lastIndex = 0;
-        while ((match = regex.exec(text)) !== null) {
-          if (match.index > lastIdx) {
-            frag.appendChild(document.createTextNode(text.slice(lastIdx, match.index)));
-          }
-          const mark = document.createElement('mark');
-          mark.className = 'search-highlight';
-          mark.textContent = match[0];
-          frag.appendChild(mark);
-          lastIdx = match.index + match[0].length;
-        }
-        if (lastIdx < text.length) {
-          frag.appendChild(document.createTextNode(text.slice(lastIdx)));
-        }
-        textNode.parentNode.replaceChild(frag, textNode);
-      });
     }
 
-    function applySiteSearch(rawQuery, shouldScroll = true) {
-      currentSearchQuery = rawQuery;
-      const query = rawQuery.trim();
-      const searchableSections = document.querySelectorAll('.searchable-section');
+    // 3. 壁役（タンクネコ[1]・ネコ[0]）の継続生産で前線を維持
+    const wallCount = state.allies.filter(a => a.def.id === 'cat' || a.def.id === 'tank').length;
+    const desiredWalls = isEmergency ? 14 : (hasBoss ? 12 : 7);
 
-      // 既存のハイライトと非表示クラスをリセット
-      clearHighlights(document.body);
-      document.querySelectorAll('.searchable-item').forEach(el => el.classList.remove('search-hidden'));
-      searchableSections.forEach(sec => sec.classList.remove('search-hidden'));
-      secretArchivePanel.classList.remove('visible');
-      superArchivePanel.classList.remove('visible');
-      if (heroSection) heroSection.classList.remove('search-hidden');
-      if (studioSection) studioSection.classList.remove('search-hidden');
-
-      if (!query) {
-        searchClearBtn.classList.remove('visible');
-        searchStatusBar.classList.remove('active');
-        noSearchResults.classList.remove('visible');
-        return;
-      }
-
-      searchClearBtn.classList.add('visible');
-
-      // 特別キーワードのイースターエッグ判定
-      if (Object.prototype.hasOwnProperty.call(specialSearchLinks, query)) {
-        const entry = specialSearchLinks[query];
-        searchableSections.forEach(sec => sec.classList.add('search-hidden'));
-        if (heroSection) heroSection.classList.add('search-hidden');
-        if (studioSection) studioSection.classList.add('search-hidden');
-        noSearchResults.classList.remove('visible');
-
-        entry.panel.classList.add('visible');
-        searchStatusBar.classList.add('active');
-        searchStatusText.innerHTML = entry.statusHtml;
-
-        if (shouldScroll) {
-          window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (wallCount < desiredWalls) {
+        if (state.slotCooldowns[1] === 0 && state.money >= ALLY_UNITS[1].cost) {
+            deployUnit(1); // タンクネコ
+            state.aiStatusText = '壁役展開：タンクネコ';
+            return;
         }
-        return;
-      }
+        if (state.slotCooldowns[0] === 0 && state.money >= ALLY_UNITS[0].cost) {
+            deployUnit(0); // ネコ
+            state.aiStatusText = '壁役展開：ネコ';
+            return;
+        }
+    }
 
-      const regex = new RegExp(escapeRegExp(query), 'gi');
-      let totalMatches = 0;
-      let firstVisibleSection = null;
+    // 4. 大型・中距離アタッカーの出撃判断（働きネコがある程度育っている、または資金潤沢時）
+    if (state.allies.length < MAX_ACTIVE_UNITS - 3) {
+        // 資金が4500以上あれば最強のネコムート[9]を優先出撃
+        if (state.slotCooldowns[9] === 0 && state.money >= ALLY_UNITS[9].cost) {
+            deployUnit(9);
+            state.aiStatusText = '決戦兵器出撃：ネコムート！';
+            return;
+        }
 
-      searchableSections.forEach(section => {
-        const items = section.querySelectorAll('.searchable-item');
-        let sectionHitCount = 0;
+        // 巨神ネコ[8]・ネコトカゲ[7]
+        if ((state.workerLevel >= 4 || isEmergency) && state.slotCooldowns[8] === 0 && state.money >= ALLY_UNITS[8].cost + 150) {
+            deployUnit(8);
+            state.aiStatusText = '前線突破：巨神ネコ';
+            return;
+        }
+        if ((state.workerLevel >= 3 || isEmergency) && state.slotCooldowns[7] === 0 && state.money >= ALLY_UNITS[7].cost + 150) {
+            deployUnit(7);
+            state.aiStatusText = '遠距離火力：ネコトカゲ';
+            return;
+        }
 
-        items.forEach(item => {
-          // 芸術カードの場合はモーダル内の詳細本文（fullDesc, lineage, highlights）も検索対象に含める
-          let extraText = '';
-          if (item.dataset.artId) {
-            const artObj = artsData.find(a => a.id === item.dataset.artId);
-            if (artObj) {
-              extraText = `${artObj.fullDesc} ${artObj.lineage} ${artObj.highlights.join(' ')}`;
+        // 属性特効アタッカーの選択（赤い敵にはネコフィッシュ[6]・バトルネコ[2]、エイリアンにはキモネコ[3]）
+        if (hasRedEnemy && state.slotCooldowns[6] === 0 && state.money >= ALLY_UNITS[6].cost + 150) {
+            deployUnit(6);
+            state.aiStatusText = '対赤特効：ネコフィッシュ';
+            return;
+        }
+        if (hasAlienEnemy && state.slotCooldowns[3] === 0 && state.money >= ALLY_UNITS[3].cost + 150) {
+            deployUnit(3);
+            state.aiStatusText = '対エイリアン：キモネコ';
+            return;
+        }
+
+        // 範囲攻撃のネコノトリ[5]・キモネコ[3]・バトルネコ[2]
+        if (state.slotCooldowns[5] === 0 && state.money >= ALLY_UNITS[5].cost + 200) {
+            deployUnit(5);
+            state.aiStatusText = '範囲攻撃：ネコノトリ';
+            return;
+        }
+        if (state.slotCooldowns[3] === 0 && state.money >= ALLY_UNITS[3].cost + 200) {
+            deployUnit(3);
+            state.aiStatusText = '中距離援護：キモネコ';
+            return;
+        }
+        if (hasRedEnemy && state.slotCooldowns[2] === 0 && state.money >= ALLY_UNITS[2].cost + 150) {
+            deployUnit(2);
+            state.aiStatusText = '対赤突撃：バトルネコ';
+            return;
+        }
+        // 敵城まで攻め込んでいる時はウシネコ[4]で一気に削る
+        if (closestEnemyX < 380 && state.slotCooldowns[4] === 0 && state.money >= ALLY_UNITS[4].cost + 200) {
+            deployUnit(4);
+            state.aiStatusText = '高速城攻め：ウシネコ';
+            return;
+        }
+    }
+
+    state.aiStatusText = workerCost !== null ? `資金蓄積中 (次: ${workerCost}円)` : '総力戦展開中！';
+}
+
+// ==========================================
+// 10. ステージ初期化＆リセット
+// ==========================================
+function initStage(stageIdx) {
+    const stg = STAGES[stageIdx];
+    state.stageIndex = stageIdx;
+    state.frame = 0;
+    state.gameOver = false;
+    state.victory = false;
+    state.paused = false;
+
+    state.money = 150;
+    state.workerLevel = 1;
+    state.cannonCharge = 0;
+    state.cannonFiring = false;
+
+    state.allyCastleMaxHp = 10000;
+    state.allyCastleHp = 10000;
+    state.enemyCastleMaxHp = stg.castleHp;
+    state.enemyCastleHp = stg.castleHp;
+    state.bossTriggered = false;
+
+    state.allies = [];
+    state.enemies = [];
+    state.dyingEnemies = [];
+    state.effects = [];
+    state.waves = [];
+    state.floatingTexts = [];
+    state.slotCooldowns.fill(0);
+    state.bossQueue = [];
+
+    state.spawnTimers = stg.spawns.map(s => ({
+        ...s,
+        nextSpawn: s.time,
+        spawnedCount: 0
+    }));
+
+    state.cameraX = Math.max(0, FIELD_WIDTH - canvas.width / (state.zoomScale || 1));
+    clampCamera();
+    updateAIButtonUI();
+    document.getElementById('result-modal').style.display = 'none';
+    document.getElementById('pause-btn').textContent = '停止';
+    document.getElementById('pause-btn').classList.remove('active');
+}
+
+// ==========================================
+// 11. 戦闘シミュレーション更新
+// ==========================================
+function updateSimulation() {
+    if (state.paused || state.gameOver) return;
+
+    state.frame++;
+
+    if (state.shakeFrames > 0) state.shakeFrames--;
+
+    const maxMoney = getMaxMoney();
+    state.money = Math.min(maxMoney, state.money + getMoneyIncomePerFrame());
+
+    if (state.cannonCharge < state.cannonMaxCharge) {
+        state.cannonCharge = Math.min(state.cannonMaxCharge, state.cannonCharge + 1);
+    }
+
+    // ニャンピュータ（オート戦闘AI）実行
+    updateNyanputerAI();
+
+    if (state.cannonFiring) {
+        state.cannonBeamX -= 28;
+        state.enemies.forEach(enemy => {
+            if (Math.abs(enemy.x - state.cannonBeamX) < 34 && !enemy.hitByCurrentCannon) {
+                enemy.hitByCurrentCannon = true;
+                damageEntity(enemy, 1500, true, false, false);
             }
-          }
-
-          const combinedText = `${item.textContent} ${extraText}`;
-          if (regex.test(combinedText)) {
-            regex.lastIndex = 0;
-            highlightTextNodes(item, regex);
-            sectionHitCount++;
-            totalMatches++;
-          } else {
-            item.classList.add('search-hidden');
-          }
-          regex.lastIndex = 0;
         });
 
-        if (sectionHitCount === 0) {
-          section.classList.add('search-hidden');
+        if (state.cannonBeamX < ENEMY_CASTLE_X) {
+            state.cannonFiring = false;
+            state.enemies.forEach(e => delete e.hitByCurrentCannon);
+        }
+    }
+
+    for (let i = 0; i < state.slotCooldowns.length; i++) {
+        if (state.slotCooldowns[i] > 0) {
+            state.slotCooldowns[i] = Math.max(0, state.slotCooldowns[i] - 1);
+        }
+    }
+
+    state.spawnTimers.forEach(sp => {
+        if (state.frame >= sp.nextSpawn && sp.spawnedCount < sp.repeat) {
+            spawnEnemy(sp.type);
+            sp.spawnedCount++;
+            sp.nextSpawn = state.frame + sp.interval;
+        }
+    });
+
+    if (state.bossQueue.length > 0) {
+        const nextBoss = state.bossQueue[0];
+        nextBoss.timer--;
+        if (nextBoss.timer <= 0) {
+            spawnEnemy(nextBoss.type);
+            state.bossQueue.shift();
+        }
+    }
+
+    updateEntities(state.allies, state.enemies, true);
+    updateEntities(state.enemies, state.allies, false);
+    updateDyingEnemies();
+    updateWaves();
+    updateVisualEffects();
+
+    const groundY = canvas.height - 36;
+    for (let i = state.enemies.length - 1; i >= 0; i--) {
+        const e = state.enemies[i];
+        if (e.hp <= 0) {
+            const gain = e.def.reward;
+            state.money = Math.min(getMaxMoney(), state.money + gain);
+            addFloatingText(e.x, groundY - 40, `+${gain}円`, '#ffeb3b', 13);
+
+            // 敵が死んだときに後ろ（左方向）へ回転しながらふっとばされる演出を追加
+            const isBoss = !!e.def.isBoss;
+            state.dyingEnemies.push({
+                def: e.def,
+                x: e.x,
+                yOffset: e.yOffset,
+                flyY: 0,
+                vx: isBoss ? -12.5 : -15.5,
+                vy: isBoss ? -13.5 : -11.5,
+                rotation: 0,
+                vRot: isBoss ? -0.22 : -0.34,
+                timer: isBoss ? 22 : 16,
+                maxTimer: isBoss ? 22 : 16
+            });
+
+            state.enemies.splice(i, 1);
+        }
+    }
+
+    for (let i = state.allies.length - 1; i >= 0; i--) {
+        if (state.allies[i].hp <= 0) {
+            spawnSoulEffect(state.allies[i].x, groundY - 20);
+            state.allies.splice(i, 1);
+        }
+    }
+
+    checkVictoryOrDefeat();
+}
+
+// 撃破された敵が後ろへふっとばされて昇天する処理
+function updateDyingEnemies() {
+    const groundY = canvas.height - 36;
+    for (let i = state.dyingEnemies.length - 1; i >= 0; i--) {
+        const d = state.dyingEnemies[i];
+        d.x += d.vx;
+        d.vx *= 0.94;
+        d.flyY += d.vy;
+        d.vy += 0.95; // 重力で放物線を描く
+        d.rotation += d.vRot;
+        d.timer--;
+
+        if (d.timer <= 0) {
+            spawnSoulEffect(d.x, groundY + d.yOffset + d.flyY - 15);
+            state.dyingEnemies.splice(i, 1);
+        }
+    }
+}
+
+function updateEntities(group, opponents, isAlly) {
+    const targetCastleX = isAlly ? ENEMY_CASTLE_X : ALLY_CASTLE_X;
+    const dir = isAlly ? -1 : 1;
+
+    group.forEach(ent => {
+        ent.animFrame++;
+        if (ent.flashTimer > 0) ent.flashTimer--;
+
+        if (ent.state === 'kb') {
+            ent.x -= dir * ent.kbVelocity;
+            ent.kbVelocity *= 0.85;
+            ent.stateTimer--;
+            if (ent.stateTimer <= 0) {
+                ent.state = 'walk';
+                ent.stateTimer = 0;
+            }
+            if (isAlly) ent.x = Math.min(ALLY_CASTLE_X - 15, ent.x);
+            else ent.x = Math.max(ENEMY_CASTLE_X + 15, ent.x);
+            return;
+        }
+
+        if (ent.freezeTimer > 0) {
+            ent.freezeTimer--;
+            return;
+        }
+
+        const targetsInRange = findTargetsInRange(ent, opponents, targetCastleX, isAlly);
+
+        if (ent.state === 'walk') {
+            if (targetsInRange.hasTarget) {
+                ent.state = 'windup';
+                ent.stateTimer = ent.def.windup;
+            } else {
+                ent.x += dir * ent.def.speed;
+            }
+        } else if (ent.state === 'windup') {
+            ent.stateTimer--;
+            if (ent.stateTimer <= 0) {
+                executeAttack(ent, opponents, targetCastleX, isAlly);
+                ent.state = 'recover';
+                ent.stateTimer = Math.max(5, ent.def.attackInterval - ent.def.windup);
+            }
+        } else if (ent.state === 'recover') {
+            ent.stateTimer--;
+            if (ent.stateTimer <= 0) {
+                ent.state = 'walk';
+            }
+        }
+    });
+}
+
+function findTargetsInRange(ent, opponents, castleX, isAlly) {
+    const range = ent.def.range;
+    const hits = [];
+
+    opponents.forEach(opp => {
+        if (opp.hp <= 0 || opp.state === 'kb') return;
+        const dist = isAlly ? (ent.x - opp.x) : (opp.x - ent.x);
+        if (dist >= -20 && dist <= range) {
+            hits.push({ entity: opp, dist: dist });
+        }
+    });
+
+    hits.sort((a, b) => a.dist - b.dist);
+
+    const castleDist = isAlly ? (ent.x - castleX) : (castleX - ent.x);
+    const castleHit = (castleDist >= -15 && castleDist <= range);
+
+    return {
+        hasTarget: hits.length > 0 || castleHit,
+        units: hits.map(h => h.entity),
+        castle: castleHit
+    };
+}
+
+function executeAttack(attacker, opponents, castleX, isAlly) {
+    const targets = findTargetsInRange(attacker, opponents, castleX, isAlly);
+    const groundY = canvas.height - 36;
+
+    const hitX = attacker.x + (isAlly ? -attacker.def.range * 0.65 : attacker.def.range * 0.65);
+    state.effects.push({
+        type: attacker.def.areaAttack ? 'areaSlash' : 'singleHit',
+        x: hitX,
+        y: groundY - 18,
+        timer: 10,
+        maxTimer: 10,
+        color: isAlly ? '#fff59d' : '#ff8a80'
+    });
+
+    if (!targets.hasTarget) return;
+
+    let hitUnits = [];
+    if (attacker.def.areaAttack) {
+        hitUnits = targets.units;
+    } else if (targets.units.length > 0) {
+        hitUnits = [targets.units[0]];
+    }
+
+    hitUnits.forEach(target => {
+        let dmg = attacker.def.atk;
+        let isCrit = false;
+
+        if (isAlly && attacker.def.abilities.strongAgainst) {
+            if (attacker.def.traits.includes(target.def.trait)) {
+                dmg = Math.floor(dmg * 1.5);
+            }
+        }
+
+        if (isAlly && attacker.def.abilities.critChance) {
+            if (Math.random() < attacker.def.abilities.critChance) {
+                dmg *= 2;
+                isCrit = true;
+            }
+        }
+
+        let forceKb = false;
+        if (isAlly && attacker.def.abilities.knockbackChance) {
+            if (Math.random() < attacker.def.abilities.knockbackChance) {
+                forceKb = true;
+            }
+        }
+
+        damageEntity(target, dmg, forceKb, isCrit, isAlly);
+    });
+
+    if (targets.castle && (attacker.def.areaAttack || hitUnits.length === 0)) {
+        damageCastle(attacker.def.atk, isAlly);
+    }
+
+    if (attacker.def.waveLevel) {
+        state.waves.push({
+            x: attacker.x + (isAlly ? -45 : 45),
+            dir: isAlly ? -1 : 1,
+            isAlly: isAlly,
+            atk: attacker.def.atk,
+            remainingSteps: attacker.def.waveLevel,
+            stepTimer: 6
+        });
+    }
+}
+
+function damageEntity(target, dmg, forceKb, isCrit, attackerIsAlly) {
+    target.hp -= dmg;
+    target.flashTimer = 5;
+
+    if (isCrit) {
+        addFloatingText(target.x, canvas.height - 95, `会心! -${dmg}`, '#ff9100', 14);
+    }
+
+    if (target.hp > 0 && (forceKb || target.hp <= target.nextKbHp)) {
+        while (target.hp <= target.nextKbHp && target.nextKbHp > 0) {
+            target.nextKbHp -= target.kbStep;
+        }
+        target.state = 'kb';
+        target.stateTimer = 14;
+        target.kbVelocity = 10.5;
+    }
+}
+
+function damageCastle(dmg, attackerIsAlly) {
+    triggerShake(5, 4);
+    if (attackerIsAlly) {
+        state.enemyCastleHp = Math.max(0, state.enemyCastleHp - dmg);
+        const stg = STAGES[state.stageIndex];
+        if (!state.bossTriggered && state.enemyCastleHp <= stg.castleTriggerHp && state.enemyCastleHp > 0) {
+            triggerBossShockwave();
+        }
+    } else {
+        state.allyCastleHp = Math.max(0, state.allyCastleHp - dmg);
+    }
+}
+
+function triggerBossShockwave() {
+    state.bossTriggered = true;
+    const stg = STAGES[state.stageIndex];
+    triggerShake(22, 12);
+    addFloatingText(ENEMY_CASTLE_X + 100, canvas.height - 160, 'WARNING!! ボス出現！！', '#ff1744', 20);
+
+    state.allies.forEach(ally => {
+        ally.state = 'kb';
+        ally.stateTimer = 20;
+        ally.kbVelocity = 16;
+    });
+
+    let delay = 5;
+    stg.bossWave.forEach(bw => {
+        for (let c = 0; c < bw.count; c++) {
+            state.bossQueue.push({ type: bw.type, timer: delay });
+            delay += bw.interval;
+        }
+    });
+}
+
+function updateWaves() {
+    for (let i = state.waves.length - 1; i >= 0; i--) {
+        const w = state.waves[i];
+        w.stepTimer--;
+        if (w.stepTimer <= 0) {
+            state.effects.push({
+                type: 'wavePillar',
+                x: w.x,
+                y: canvas.height - 36,
+                timer: 14,
+                maxTimer: 14,
+                color: w.isAlly ? '#00e5ff' : '#7c4dff'
+            });
+
+            const targets = w.isAlly ? state.enemies : state.allies;
+            targets.forEach(t => {
+                if (Math.abs(t.x - w.x) < 60 && t.state !== 'kb') {
+                    damageEntity(t, w.atk, false, false, w.isAlly);
+                }
+            });
+
+            w.x += w.dir * 105;
+            w.remainingSteps--;
+            w.stepTimer = 7;
+
+            if (w.remainingSteps <= 0) {
+                state.waves.splice(i, 1);
+            }
+        }
+    }
+}
+
+function updateVisualEffects() {
+    for (let i = state.effects.length - 1; i >= 0; i--) {
+        state.effects[i].timer--;
+        if (state.effects[i].timer <= 0) state.effects.splice(i, 1);
+    }
+    for (let i = state.floatingTexts.length - 1; i >= 0; i--) {
+        const ft = state.floatingTexts[i];
+        ft.y -= 0.9;
+        ft.timer--;
+        if (ft.timer <= 0) state.floatingTexts.splice(i, 1);
+    }
+}
+
+function addFloatingText(x, y, text, color, size = 13) {
+    state.floatingTexts.push({ x, y, text, color, size, timer: 42 });
+}
+
+function spawnSoulEffect(x, y) {
+    state.effects.push({
+        type: 'soul',
+        x: x,
+        y: y,
+        timer: 25,
+        maxTimer: 25
+    });
+}
+
+function triggerShake(frames, intensity) {
+    state.shakeFrames = Math.max(state.shakeFrames, frames);
+    state.shakeIntensity = Math.max(state.shakeIntensity, intensity);
+}
+
+function checkVictoryOrDefeat() {
+    const stg = STAGES[state.stageIndex];
+    if (state.enemyCastleHp <= 0 && !state.gameOver) {
+        state.gameOver = true;
+        state.victory = true;
+        triggerShake(24, 10);
+
+        // XP報酬付与＆クリアフラグ更新
+        const earnedXp = stg.xpReward;
+        playerData.xp += earnedXp;
+        const firstClear = !playerData.clearedStages[state.stageIndex];
+        playerData.clearedStages[state.stageIndex] = true;
+        if (firstClear) {
+            playerData.catFood += 30;
+        }
+
+        const bonusText = firstClear ? `（初回クリア特典: ネコ缶 +30！）` : '';
+        showResultModal(
+            '完全勝利！！',
+            `${stg.name} を制圧しました！`,
+            `獲得XP: +${earnedXp.toLocaleString()} XP ${bonusText}`,
+            '#ffeb3b'
+        );
+    } else if (state.allyCastleHp <= 0 && !state.gameOver) {
+        state.gameOver = true;
+        state.victory = false;
+        triggerShake(24, 10);
+        const consolXp = Math.floor(stg.xpReward * 0.15);
+        playerData.xp += consolXp;
+        showResultModal(
+            '敗北...',
+            'にゃんこ城が破壊されました。編成や資金配分を見直そう！',
+            `参加賞XP: +${consolXp.toLocaleString()} XP`,
+            '#ff5252'
+        );
+    }
+}
+
+function showResultModal(title, sub, rewardText, color) {
+    const modal = document.getElementById('result-modal');
+    const titleEl = document.getElementById('result-title');
+    titleEl.textContent = title;
+    titleEl.style.color = color;
+    document.getElementById('result-sub').textContent = sub;
+    document.getElementById('result-reward').textContent = rewardText;
+    modal.style.display = 'flex';
+}
+
+// ==========================================
+// 12. 描画エンジン（戦闘画面・全体視点ズーム対応）
+// ==========================================
+function renderBattle() {
+    const W = canvas.width;
+    const H = canvas.height;
+    const stg = STAGES[state.stageIndex];
+    const zoom = state.zoomScale || 1;
+    const groundY = H - 36;
+
+    ctx.save();
+
+    if (state.shakeFrames > 0) {
+        const dx = (Math.random() - 0.5) * state.shakeIntensity;
+        const dy = (Math.random() - 0.5) * state.shakeIntensity;
+        ctx.translate(dx, dy);
+    }
+
+    const skyGrad = ctx.createLinearGradient(0, 0, 0, groundY);
+    skyGrad.addColorStop(0, stg.bgTop);
+    skyGrad.addColorStop(1, stg.bgBottom);
+    ctx.fillStyle = skyGrad;
+    ctx.fillRect(0, 0, W, H);
+
+    drawParallaxBackground(W, groundY);
+
+    // 地面描画（画面端まで途切れないよう先に描画）
+    ctx.fillStyle = stg.groundColor;
+    ctx.fillRect(0, groundY, W, H - groundY);
+    ctx.fillStyle = '#33691e';
+    ctx.fillRect(0, groundY, W, 6);
+
+    // ワールド座標系のカメラ変換（地面Yを基準にズームして全体視点でも城が接地する）
+    ctx.translate(0, groundY);
+    ctx.scale(zoom, zoom);
+    ctx.translate(-state.cameraX, -groundY);
+
+    drawEnemyCastle(ENEMY_CASTLE_X, groundY);
+    drawAllyCastle(ALLY_CASTLE_X, groundY);
+
+    const renderList = [
+        ...state.allies.map(u => ({ obj: u, isAlly: true })),
+        ...state.enemies.map(u => ({ obj: u, isAlly: false }))
+    ].sort((a, b) => a.obj.yOffset - b.obj.yOffset);
+
+    renderList.forEach(item => {
+        const u = item.obj;
+        const drawY = groundY + u.yOffset;
+        const isWindup = u.state === 'windup';
+        const isKb = u.state === 'kb';
+
+        ctx.save();
+        if (u.flashTimer > 0) {
+            ctx.filter = 'brightness(2.2)';
+        }
+        if (item.isAlly) {
+            drawCatSprite(ctx, u.def.bodyType, u.x, drawY, u.def.scale, u.animFrame, isWindup, isKb);
         } else {
-          section.classList.add('active');
-          if (!firstVisibleSection) {
-            firstVisibleSection = section;
-          }
+            drawEnemySprite(ctx, u.def.bodyType, u.x, drawY, u.def.scale, u.animFrame, isWindup, isKb, u.def.color);
         }
-      });
+        ctx.restore();
 
-      searchStatusBar.classList.add('active');
-      if (totalMatches > 0) {
-        searchStatusText.innerHTML = `「<strong>${query}</strong>」の検索結果：<strong>${totalMatches}</strong> 件の項目が見つかりました`;
-        noSearchResults.classList.remove('visible');
-        if (shouldScroll && firstVisibleSection) {
-          const y = firstVisibleSection.getBoundingClientRect().top + window.scrollY - 120;
-          window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
+        if (!item.isAlly && u.def.isBoss) {
+            drawBossHpBar(u.x, drawY - 105 * u.def.scale, u.hp, u.maxHp, u.def.name);
         }
-      } else {
-        searchStatusText.innerHTML = `「<strong>${query}</strong>」に一致する項目は見つかりませんでした`;
-        noSearchMsg.textContent = `「${query}」に一致する記述はアーカイブ内に見つかりませんでした。別のキーワード（例：浮世絵、千利休、枯山水、茶碗など）でお試しください。`;
-        noSearchResults.classList.add('visible');
-        if (shouldScroll) {
-          const y = noSearchResults.getBoundingClientRect().top + window.scrollY - 140;
-          window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
-        }
-      }
-    }
-
-    function resetSiteSearch() {
-      searchInput.value = '';
-      applySiteSearch('', false);
-    }
-
-    let searchDebounceTimer;
-    searchInput.addEventListener('input', (e) => {
-      clearTimeout(searchDebounceTimer);
-      searchDebounceTimer = setTimeout(() => {
-        applySiteSearch(e.target.value, true);
-      }, 280);
     });
 
-    searchInput.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') {
-        e.preventDefault();
-        clearTimeout(searchDebounceTimer);
-        const trimmed = searchInput.value.trim();
-        if (Object.prototype.hasOwnProperty.call(specialSearchLinks, trimmed)) {
-          applySiteSearch(trimmed, true);
-          window.open(specialSearchLinks[trimmed].url, '_blank', 'noopener,noreferrer');
-          return;
-        }
-        applySiteSearch(searchInput.value, true);
-      } else if (e.key === 'Escape') {
-        resetSiteSearch();
-      }
+    // 撃破されて後ろにふっとばされる敵の描画
+    state.dyingEnemies.forEach(d => {
+        const drawY = groundY + d.yOffset + d.flyY;
+        const alpha = Math.max(0.15, d.timer / d.maxTimer);
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.translate(d.x, drawY - 20 * d.def.scale);
+        ctx.rotate(d.rotation);
+        drawEnemySprite(ctx, d.def.bodyType, 0, 20 * d.def.scale, d.def.scale, 0, false, false, d.def.color);
+        ctx.restore();
     });
 
-    searchClearBtn.addEventListener('click', () => {
-      resetSiteSearch();
-      searchInput.focus();
-    });
-    searchResetBtn.addEventListener('click', resetSiteSearch);
-    noSearchResetBtn.addEventListener('click', resetSiteSearch);
-    secretResetBtn.addEventListener('click', resetSiteSearch);
-    superResetBtn.addEventListener('click', resetSiteSearch);
-
-    // 4. モーダル制御（検索キーワードがある場合はモーダル内もハイライト）
-    const modal = document.getElementById('art-modal');
-    const modalClose = document.getElementById('modal-close');
-    const modalImg = document.getElementById('modal-img');
-    const modalCat = document.getElementById('modal-cat');
-    const modalTitle = document.getElementById('modal-title');
-    const modalDesc = document.getElementById('modal-desc');
-    const modalLineage = document.getElementById('modal-lineage');
-    const modalList = document.getElementById('modal-list');
-
-    function openModal(item) {
-      modalImg.src = item.image;
-      modalImg.alt = item.title;
-      modalCat.textContent = item.categoryLabel;
-      modalTitle.textContent = `${item.title} — ${item.subtitle.split('—')[1] || ''}`;
-      modalDesc.textContent = item.fullDesc;
-      modalLineage.textContent = item.lineage;
-      modalList.innerHTML = item.highlights.map(h => `<li>${h}</li>`).join('');
-
-      if (currentSearchQuery.trim() !== '') {
-        const regex = new RegExp(escapeRegExp(currentSearchQuery.trim()), 'gi');
-        highlightTextNodes(modal.querySelector('.modal-body'), regex);
-      }
-
-      modal.classList.add('open');
-      document.body.style.overflow = 'hidden';
+    if (state.cannonFiring) {
+        drawCannonBeam(state.cannonBeamX, groundY);
     }
 
-    function closeModal() {
-      modal.classList.remove('open');
-      document.body.style.overflow = '';
-    }
+    drawEffects();
 
-    modalClose.addEventListener('click', closeModal);
-    modal.addEventListener('click', (e) => {
-      if (e.target === modal) closeModal();
-    });
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && modal.classList.contains('open')) closeModal();
+    state.floatingTexts.forEach(ft => {
+        ctx.save();
+        ctx.font = `900 ${ft.size}px sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.strokeStyle = '#000';
+        ctx.lineWidth = 3;
+        ctx.strokeText(ft.text, ft.x, ft.y);
+        ctx.fillStyle = ft.color;
+        ctx.fillText(ft.text, ft.x, ft.y);
+        ctx.restore();
     });
 
-    // 5. スクロールアニメーション & ヘッダー制御
-    const header = document.getElementById('site-header');
-    const revealEls = document.querySelectorAll('.reveal');
+    ctx.restore();
 
-    window.addEventListener('scroll', () => {
-      if (window.scrollY > 60) {
-        header.classList.add('scrolled');
-      } else {
-        header.classList.remove('scrolled');
-      }
+    drawOffscreenAlerts(W, groundY);
+}
 
-      const triggerBottom = window.innerHeight * 0.88;
-      revealEls.forEach(el => {
-        const top = el.getBoundingClientRect().top;
-        if (top < triggerBottom) {
-          el.classList.add('active');
-        }
-      });
-    });
-
-    // 初期表示時のチェック
-    window.dispatchEvent(new Event('scroll'));
-
-    // 6. デジタル書道体験キャンバス (速度に応じた筆圧・太さ変化)
-    const shodoCanvas = document.getElementById('shodo-canvas');
-    const ctx = shodoCanvas.getContext('2d');
-    let isDrawing = false;
-    let lastX = 0;
-    let lastY = 0;
-    let lastTime = 0;
-    let currentInk = '#1C1B19';
-    let baseBrushSize = 14;
-    let lastWidth = 14;
-
-    function resizeShodoCanvas() {
-      const rect = shodoCanvas.parentElement.getBoundingClientRect();
-      // 既存の描画内容を保持
-      const tempCanvas = document.createElement('canvas');
-      tempCanvas.width = shodoCanvas.width;
-      tempCanvas.height = shodoCanvas.height;
-      const tempCtx = tempCanvas.getContext('2d');
-      if (shodoCanvas.width > 0 && shodoCanvas.height > 0) {
-        tempCtx.drawImage(shodoCanvas, 0, 0);
-      }
-
-      shodoCanvas.width = rect.width;
-      shodoCanvas.height = window.innerWidth <= 768 ? 300 : 400;
-
-      // 背景の和紙色と薄いガイド線（十字線）
-      drawWashiBackground();
-      if (tempCanvas.width > 0) {
-        ctx.drawImage(tempCanvas, 0, 0);
-      }
-    }
-
-    function drawWashiBackground() {
-      ctx.fillStyle = '#FCFBF7';
-      ctx.fillRect(0, 0, shodoCanvas.width, shodoCanvas.height);
-
-      // 薄い下敷きの中心線
-      ctx.save();
-      ctx.strokeStyle = 'rgba(197, 160, 89, 0.22)';
-      ctx.setLineDash([6, 6]);
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(shodoCanvas.width / 2, 20);
-      ctx.lineTo(shodoCanvas.width / 2, shodoCanvas.height - 20);
-      ctx.moveTo(20, shodoCanvas.height / 2);
-      ctx.lineTo(shodoCanvas.width - 20, shodoCanvas.height / 2);
-      ctx.stroke();
-      ctx.restore();
-    }
-
-    window.addEventListener('resize', resizeShodoCanvas);
-    resizeShodoCanvas();
-
-    function getPointerPos(e) {
-      const rect = shodoCanvas.getBoundingClientRect();
-      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
-      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
-      return {
-        x: clientX - rect.left,
-        y: clientY - rect.top
-      };
-    }
-
-    function startStroke(e) {
-      isDrawing = true;
-      const pos = getPointerPos(e);
-      lastX = pos.x;
-      lastY = pos.y;
-      lastTime = Date.now();
-      lastWidth = baseBrushSize * 1.15; // 打ち込み（始筆）を少し太く
-
-      ctx.fillStyle = currentInk;
-      ctx.beginPath();
-      ctx.arc(lastX, lastY, lastWidth / 2, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    function drawStroke(e) {
-      if (!isDrawing) return;
-      if (e.cancelable) e.preventDefault();
-
-      const pos = getPointerPos(e);
-      const now = Date.now();
-      const dt = Math.max(now - lastTime, 1);
-      const dx = pos.x - lastX;
-      const dy = pos.y - lastY;
-      const dist = Math.hypot(dx, dy);
-      const velocity = dist / dt;
-
-      // 速く動かすと細く（払い）、ゆっくり動かすと太く（止め）なる毛筆アルゴリズム
-      const targetWidth = Math.max(
-        baseBrushSize * 0.22,
-        Math.min(baseBrushSize * 1.35, baseBrushSize * (1.25 - velocity * 0.35))
-      );
-      const currentWidth = lastWidth * 0.7 + targetWidth * 0.3;
-
-      // 補間しながら滑らかな筆致を描画
-      const steps = Math.max(Math.ceil(dist / 2), 1);
-      ctx.fillStyle = currentInk;
-      for (let i = 0; i <= steps; i++) {
-        const t = i / steps;
-        const x = lastX + dx * t;
-        const y = lastY + dy * t;
-        const r = (lastWidth + (currentWidth - lastWidth) * t) / 2;
+function drawParallaxBackground(W, groundY) {
+    ctx.save();
+    const parallaxX = -state.cameraX * 0.35;
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.25)';
+    for (let i = 0; i < 7; i++) {
+        const mx = parallaxX + i * 260;
         ctx.beginPath();
-        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.moveTo(mx - 90, groundY);
+        ctx.lineTo(mx + 45, groundY - 105 - (i % 3) * 25);
+        ctx.lineTo(mx + 180, groundY);
+        ctx.closePath();
         ctx.fill();
-      }
+    }
+    ctx.restore();
+}
 
-      lastX = pos.x;
-      lastY = pos.y;
-      lastTime = now;
-      lastWidth = currentWidth;
+function drawAllyCastle(x, groundY) {
+    ctx.save();
+    ctx.translate(x, groundY);
+    ctx.scale(0.75, 0.75);
+
+    ctx.fillStyle = '#e0e0e0';
+    ctx.strokeStyle = '#222';
+    ctx.lineWidth = 4;
+    ctx.fillRect(-55, -180, 110, 180);
+    ctx.strokeRect(-55, -180, 110, 180);
+
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.moveTo(-55, -180);
+    ctx.lineTo(-45, -225);
+    ctx.lineTo(-15, -180);
+    ctx.moveTo(15, -180);
+    ctx.lineTo(45, -225);
+    ctx.lineTo(55, -180);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#222';
+    ctx.beginPath();
+    ctx.arc(-22, -135, 5, 0, Math.PI * 2);
+    ctx.arc(22, -135, 5, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.arc(-6, -120, 6, 0, Math.PI);
+    ctx.arc(6, -120, 6, 0, Math.PI);
+    ctx.stroke();
+
+    ctx.fillStyle = '#455a64';
+    ctx.fillRect(-85, -165, 35, 24);
+    ctx.strokeRect(-85, -165, 35, 24);
+
+    drawCastleWorldHpBar(0, -245, state.allyCastleHp, state.allyCastleMaxHp, '#00b0ff');
+    ctx.restore();
+}
+
+function drawEnemyCastle(x, groundY) {
+    ctx.save();
+    ctx.translate(x, groundY);
+    ctx.scale(0.75, 0.75);
+
+    ctx.fillStyle = '#4a148c';
+    ctx.strokeStyle = '#111';
+    ctx.lineWidth = 4;
+    ctx.fillRect(-55, -190, 110, 190);
+    ctx.strokeRect(-55, -190, 110, 190);
+
+    ctx.fillStyle = '#d50000';
+    for (let i = -45; i <= 35; i += 25) {
+        ctx.beginPath();
+        ctx.moveTo(i, -190);
+        ctx.lineTo(i + 10, -220);
+        ctx.lineTo(i + 20, -190);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
     }
 
-    function endStroke() {
-      isDrawing = false;
+    drawCastleWorldHpBar(0, -245, state.enemyCastleHp, state.enemyCastleMaxHp, '#ff1744');
+    ctx.restore();
+}
+
+function drawCastleWorldHpBar(cx, cy, hp, maxHp, color) {
+    const w = 135;
+    const h = 15;
+    const ratio = Math.max(0, hp / maxHp);
+
+    ctx.fillStyle = '#111';
+    ctx.fillRect(cx - w / 2, cy, w, h);
+    ctx.fillStyle = color;
+    ctx.fillRect(cx - w / 2 + 2, cy + 2, (w - 4) * ratio, h - 4);
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(cx - w / 2, cy, w, h);
+
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 12px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(`${Math.ceil(hp)} / ${maxHp}`, cx, cy - 5);
+}
+
+function drawBossHpBar(x, y, hp, maxHp, name) {
+    const w = 96;
+    const ratio = Math.max(0, hp / maxHp);
+    ctx.save();
+    ctx.fillStyle = 'rgba(0,0,0,0.8)';
+    ctx.fillRect(x - w / 2, y, w, 8);
+    ctx.fillStyle = '#ff3d00';
+    ctx.fillRect(x - w / 2 + 1, y + 1, (w - 2) * ratio, 6);
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 10px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(name, x, y - 3);
+    ctx.restore();
+}
+
+function drawCatSprite(ctx, bodyType, x, y, scale, anim, isWindup, isKb) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(scale, scale);
+
+    if (isKb) {
+        ctx.rotate(0.45);
+        ctx.translate(0, -12);
     }
 
-    shodoCanvas.addEventListener('mousedown', startStroke);
-    shodoCanvas.addEventListener('mousemove', drawStroke);
-    window.addEventListener('mouseup', endStroke);
+    const walkBob = Math.sin(anim * 0.35) * 3;
+    ctx.strokeStyle = '#111';
+    ctx.lineWidth = 3;
+    ctx.fillStyle = '#fff';
 
-    shodoCanvas.addEventListener('touchstart', startStroke, { passive: false });
-    shodoCanvas.addEventListener('touchmove', drawStroke, { passive: false });
-    window.addEventListener('touchend', endStroke);
-
-    // 墨色・筆の太さコントロール
-    document.querySelectorAll('.ink-swatch').forEach(btn => {
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('.ink-swatch').forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-        currentInk = btn.dataset.color;
-      });
-    });
-
-    document.querySelectorAll('.brush-size-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('.brush-size-btn').forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-        baseBrushSize = parseInt(btn.dataset.size, 10);
-      });
-    });
-
-    function showToast(msg) {
-      const toast = document.getElementById('toast');
-      toast.textContent = msg;
-      toast.classList.add('show');
-      setTimeout(() => toast.classList.remove('show'), 3200);
-    }
-
-    document.getElementById('clear-canvas-btn').addEventListener('click', () => {
-      drawWashiBackground();
-      showToast('和紙を新しく張り替えました');
-    });
-
-    document.getElementById('save-canvas-btn').addEventListener('click', () => {
-      const link = document.createElement('a');
-      link.download = 'yugen-shodo-art.png';
-      link.href = shodoCanvas.toDataURL('image/png');
-      link.click();
-      showToast('書の作品を画像として保存しました');
-    });
-
-    // 7. 背景の金箔＆花びらパーティクルアニメーション
-    const ambientCanvas = document.getElementById('ambient-canvas');
-    const aCtx = ambientCanvas.getContext('2d');
-    let particles = [];
-
-    function initAmbient() {
-      ambientCanvas.width = window.innerWidth;
-      ambientCanvas.height = window.innerHeight;
-      particles = [];
-      const count = window.innerWidth < 768 ? 18 : 32;
-      for (let i = 0; i < count; i++) {
-        particles.push({
-          x: Math.random() * ambientCanvas.width,
-          y: Math.random() * ambientCanvas.height,
-          size: Math.random() * 4 + 2,
-          speedY: Math.random() * 0.5 + 0.2,
-          speedX: Math.random() * 0.4 - 0.2,
-          angle: Math.random() * Math.PI * 2,
-          spin: (Math.random() - 0.5) * 0.02,
-          isGold: Math.random() > 0.45
-        });
-      }
-    }
-
-    function animateAmbient() {
-      aCtx.clearRect(0, 0, ambientCanvas.width, ambientCanvas.height);
-      particles.forEach(p => {
-        p.y += p.speedY;
-        p.x += p.speedX + Math.sin(p.angle) * 0.3;
-        p.angle += p.spin;
-
-        if (p.y > ambientCanvas.height + 10) {
-          p.y = -10;
-          p.x = Math.random() * ambientCanvas.width;
+    if (bodyType === 'tall') {
+        ctx.beginPath();
+        ctx.roundRect(-18, -76 + walkBob, 36, 70, 14);
+        ctx.fill();
+        ctx.stroke();
+        drawCatEarsAndFace(ctx, 0, -56 + walkBob, 0.9, isWindup);
+    } else if (bodyType === 'legs') {
+        ctx.beginPath();
+        ctx.moveTo(-8, -45); ctx.lineTo(-14 + walkBob * 2, 0);
+        ctx.moveTo(8, -45); ctx.lineTo(14 - walkBob * 2, 0);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(0, -58 + walkBob, 20, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        drawCatEarsAndFace(ctx, 0, -58 + walkBob, 0.9, isWindup);
+    } else if (bodyType === 'cow') {
+        ctx.beginPath();
+        ctx.roundRect(-28, -36 + walkBob, 52, 26, 12);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#222';
+        ctx.beginPath(); ctx.arc(4, -24 + walkBob, 6, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#fff';
+        drawCatEarsAndFace(ctx, -18, -32 + walkBob, 0.85, isWindup);
+    } else if (bodyType === 'bird') {
+        const flap = Math.sin(anim * 0.5) * 14;
+        ctx.beginPath();
+        ctx.arc(0, -48 + walkBob, 24, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(0, -48 + walkBob);
+        ctx.lineTo(26, -65 + flap);
+        ctx.lineTo(18, -38 + walkBob);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        drawCatEarsAndFace(ctx, -4, -48 + walkBob, 0.95, isWindup);
+    } else if (bodyType === 'titan') {
+        ctx.beginPath();
+        ctx.roundRect(-26, -72 + walkBob, 52, 62, 12);
+        ctx.fill();
+        ctx.stroke();
+        drawCatEarsAndFace(ctx, -4, -52 + walkBob, 1.15, isWindup);
+    } else if (bodyType === 'dragon') {
+        ctx.fillStyle = '#311b92';
+        ctx.beginPath();
+        ctx.arc(0, -52 + walkBob, 30, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#512da8';
+        ctx.beginPath();
+        ctx.moveTo(8, -58 + walkBob);
+        ctx.lineTo(48, -95 + Math.sin(anim * 0.3) * 10);
+        ctx.lineTo(35, -35 + walkBob);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        if (isWindup) {
+            ctx.fillStyle = '#d500f9';
+            ctx.beginPath();
+            ctx.arc(-36, -52, 16 + Math.sin(anim) * 4, 0, Math.PI * 2);
+            ctx.fill();
         }
+        drawCatEarsAndFace(ctx, -8, -52 + walkBob, 1.0, isWindup, '#ffeb3b');
+    } else {
+        ctx.beginPath();
+        ctx.arc(0, -24 + walkBob, 21, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        drawCatEarsAndFace(ctx, 0, -24 + walkBob, 1.0, isWindup);
 
-        aCtx.save();
-        aCtx.translate(p.x, p.y);
-        aCtx.rotate(p.angle);
-        if (p.isGold) {
-          // 金箔の煌めき
-          aCtx.fillStyle = 'rgba(197, 160, 89, 0.32)';
-          aCtx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.7);
+        if (bodyType === 'axe') {
+            ctx.save();
+            ctx.translate(-16, -24 + walkBob);
+            ctx.rotate(isWindup ? 0.9 : -0.4);
+            ctx.fillStyle = '#b0bec5';
+            ctx.fillRect(-4, -26, 6, 30);
+            ctx.fillStyle = '#e53935';
+            ctx.beginPath(); ctx.arc(-6, -22, 10, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            ctx.restore();
+        }
+    }
+
+    ctx.restore();
+}
+
+function drawCatEarsAndFace(ctx, cx, cy, s, isWindup, eyeColor = '#111') {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.scale(s, s);
+
+    ctx.fillStyle = '#fff';
+    ctx.beginPath();
+    ctx.moveTo(-14, -14); ctx.lineTo(-10, -26); ctx.lineTo(-2, -16);
+    ctx.moveTo(2, -16); ctx.lineTo(10, -26); ctx.lineTo(14, -14);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = eyeColor;
+    ctx.beginPath();
+    ctx.arc(-7, -3, 2.5, 0, Math.PI * 2);
+    ctx.arc(5, -3, 2.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    if (isWindup) {
+        ctx.fillStyle = '#ff5252';
+        ctx.beginPath();
+        ctx.arc(-1, 6, 6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+    } else {
+        ctx.beginPath();
+        ctx.arc(-4, 4, 3, 0, Math.PI);
+        ctx.arc(2, 4, 3, 0, Math.PI);
+        ctx.stroke();
+    }
+    ctx.restore();
+}
+
+function drawEnemySprite(ctx, bodyType, x, y, scale, anim, isWindup, isKb, color) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(scale, scale);
+
+    if (isKb) {
+        ctx.rotate(-0.45);
+        ctx.translate(0, -12);
+    }
+
+    const walkBob = Math.sin(anim * 0.35) * 3;
+    ctx.strokeStyle = '#111';
+    ctx.lineWidth = 3;
+    ctx.fillStyle = color;
+
+    if (bodyType === 'bunbun') {
+        ctx.beginPath();
+        ctx.roundRect(-24, -64 + walkBob, 48, 56, 14);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#fff';
+        ctx.beginPath();
+        ctx.moveTo(-10, -54 + walkBob);
+        ctx.lineTo(-48, -88 + Math.sin(anim * 0.4) * 12);
+        ctx.lineTo(-32, -32 + walkBob);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = color;
+        const punchX = isWindup ? 10 : 34;
+        ctx.beginPath();
+        ctx.arc(punchX, -32 + walkBob, 14, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+    } else if (bodyType === 'gory') {
+        ctx.beginPath();
+        ctx.roundRect(-22, -52 + walkBob, 44, 46, 12);
+        ctx.fill();
+        ctx.stroke();
+    } else {
+        ctx.beginPath();
+        ctx.roundRect(-20, -38 + walkBob, 40, 34, 12);
+        ctx.fill();
+        ctx.stroke();
+    }
+
+    ctx.fillStyle = '#111';
+    ctx.beginPath();
+    ctx.arc(10, -24 + walkBob, 2.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+}
+
+function drawCannonBeam(beamX, groundY) {
+    ctx.save();
+    const grad = ctx.createLinearGradient(beamX, 0, beamX + 70, 0);
+    grad.addColorStop(0, 'rgba(0, 229, 255, 0.95)');
+    grad.addColorStop(1, 'rgba(0, 229, 255, 0)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(beamX, 0, 70, groundY);
+
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(beamX, 0, 10, groundY);
+    ctx.restore();
+}
+
+function drawEffects() {
+    state.effects.forEach(ef => {
+        ctx.save();
+        const alpha = ef.timer / ef.maxTimer;
+        ctx.globalAlpha = alpha;
+
+        if (ef.type === 'areaSlash' || ef.type === 'singleHit') {
+            ctx.strokeStyle = ef.color;
+            ctx.lineWidth = ef.type === 'areaSlash' ? 6 : 3;
+            ctx.beginPath();
+            ctx.arc(ef.x, ef.y, (1 - alpha) * 35 + 12, 0, Math.PI * 2);
+            ctx.stroke();
+        } else if (ef.type === 'wavePillar') {
+            ctx.fillStyle = ef.color;
+            ctx.fillRect(ef.x - 16, ef.y - 120 * alpha, 32, 120 * alpha);
+        } else if (ef.type === 'soul') {
+            const rise = (1 - alpha) * 45;
+            ctx.fillStyle = '#e0f7fa';
+            ctx.beginPath();
+            ctx.arc(ef.x, ef.y - rise, 9, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        ctx.restore();
+    });
+}
+
+function drawOffscreenAlerts(W, groundY) {
+    const leftEnemy = state.enemies.some(e => e.x < state.cameraX);
+    if (leftEnemy) {
+        ctx.fillStyle = 'rgba(255, 23, 68, 0.85)';
+        ctx.beginPath();
+        ctx.moveTo(10, groundY - 30);
+        ctx.lineTo(26, groundY - 42);
+        ctx.lineTo(26, groundY - 18);
+        ctx.closePath();
+        ctx.fill();
+    }
+}
+
+// ==========================================
+// 13. 戦闘HUD＆UIステータス同期
+// ==========================================
+function updateBattleUI() {
+    const maxMoney = getMaxMoney();
+    document.getElementById('money-text').textContent = `${Math.floor(state.money)} / ${maxMoney} 円`;
+    document.getElementById('unit-count-text').textContent = `出撃: ${state.allies.length} / ${MAX_ACTIVE_UNITS}`;
+
+    document.getElementById('enemy-castle-hud').textContent = `敵城: ${Math.ceil(state.enemyCastleHp)}`;
+    document.getElementById('ally-castle-hud').textContent = `自城: ${Math.ceil(state.allyCastleHp)}`;
+
+    if (state.aiEnabled) {
+        document.getElementById('ai-thought-text').textContent = state.aiStatusText;
+    }
+
+    const workerBtn = document.getElementById('worker-btn');
+    const upCost = getWorkerUpgradeCost();
+    document.getElementById('worker-lv-text').textContent = upCost === null ? 'Lv.MAX' : `Lv.${state.workerLevel}`;
+    document.getElementById('worker-cost-text').textContent = upCost === null ? 'MAX' : `${upCost}円`;
+    workerBtn.disabled = (upCost === null || state.money < upCost || state.gameOver);
+
+    ALLY_UNITS.forEach((unit, idx) => {
+        const ui = slotElements[idx];
+        const cd = state.slotCooldowns[idx];
+        const canAfford = state.money >= unit.cost;
+
+        if (cd > 0) {
+            const pct = (cd / unit.cooldown) * 100;
+            ui.cdOverlay.style.height = `${pct}%`;
+            ui.cdBar.style.width = `${100 - pct}%`;
+            ui.el.classList.remove('ready');
+            ui.el.classList.add('locked');
         } else {
-          // 淡い桜の花びら片
-          aCtx.fillStyle = 'rgba(217, 138, 156, 0.25)';
-          aCtx.beginPath();
-          aCtx.ellipse(0, 0, p.size, p.size * 0.55, 0, 0, Math.PI * 2);
-          aCtx.fill();
+            ui.cdOverlay.style.height = '0%';
+            ui.cdBar.style.width = '100%';
+            if (canAfford && !state.gameOver) {
+                ui.el.classList.add('ready');
+                ui.el.classList.remove('locked');
+            } else {
+                ui.el.classList.remove('ready');
+                ui.el.classList.add('locked');
+            }
         }
-        aCtx.restore();
-      });
-      requestAnimationFrame(animateAmbient);
+    });
+
+    const cannonBtn = document.getElementById('cannon-btn');
+    const chargePct = Math.floor((state.cannonCharge / state.cannonMaxCharge) * 100);
+    document.getElementById('cannon-fill').style.height = `${chargePct}%`;
+
+    if (chargePct >= 100) {
+        cannonBtn.disabled = false;
+        cannonBtn.classList.add('charged');
+        document.getElementById('cannon-status-text').textContent = '発射OK！';
+    } else {
+        cannonBtn.disabled = true;
+        cannonBtn.classList.remove('charged');
+        document.getElementById('cannon-status-text').textContent = `充電 ${chargePct}%`;
+    }
+}
+
+// ==========================================
+// 14. 入力イベント（マウスドラッグ・タッチ・キーボード）
+// ==========================================
+canvasContainer.addEventListener('mousedown', e => {
+    state.isDragging = true;
+    state.dragStartX = e.clientX;
+    state.cameraStartX = state.cameraX;
+});
+
+window.addEventListener('mousemove', e => {
+    if (!state.isDragging) return;
+    const dx = (e.clientX - state.dragStartX) / (state.zoomScale || 1);
+    state.cameraX = state.cameraStartX - dx;
+    clampCamera();
+});
+
+window.addEventListener('mouseup', () => {
+    state.isDragging = false;
+});
+
+canvasContainer.addEventListener('touchstart', e => {
+    if (e.touches.length === 1) {
+        state.isDragging = true;
+        state.dragStartX = e.touches[0].clientX;
+        state.cameraStartX = state.cameraX;
+    }
+}, { passive: true });
+
+window.addEventListener('touchmove', e => {
+    if (!state.isDragging || e.touches.length !== 1) return;
+    const dx = (e.touches[0].clientX - state.dragStartX) / (state.zoomScale || 1);
+    state.cameraX = state.cameraStartX - dx;
+    clampCamera();
+}, { passive: true });
+
+window.addEventListener('touchend', () => {
+    state.isDragging = false;
+});
+
+document.getElementById('cam-left').addEventListener('click', () => {
+    state.cameraX -= 250;
+    clampCamera();
+});
+document.getElementById('cam-right').addEventListener('click', () => {
+    state.cameraX += 250;
+    clampCamera();
+});
+
+window.addEventListener('keydown', e => {
+    if (state.currentScreen !== 'battle') return;
+    if (e.code === 'Space') {
+        e.preventDefault();
+        toggleBattleExpand();
+    } else if (e.key >= '1' && e.key <= '9') {
+        deployUnit(parseInt(e.key, 10) - 1);
+    } else if (e.key === '0') {
+        deployUnit(9);
+    } else if (e.key.toLowerCase() === 'w') {
+        upgradeWorker();
+    } else if (e.key.toLowerCase() === 'c') {
+        fireCatCannon();
+    } else if (e.key.toLowerCase() === 'a') {
+        toggleBattleAI();
+    } else if (e.key === 'ArrowLeft') {
+        state.cameraX -= 100;
+        clampCamera();
+    } else if (e.key === 'ArrowRight') {
+        state.cameraX += 100;
+        clampCamera();
+    }
+});
+
+document.getElementById('ai-btn').addEventListener('click', toggleBattleAI);
+document.getElementById('expand-btn').addEventListener('click', toggleBattleExpand);
+document.getElementById('worker-btn').addEventListener('click', upgradeWorker);
+document.getElementById('cannon-btn').addEventListener('click', fireCatCannon);
+document.getElementById('restart-btn').addEventListener('click', () => initStage(state.stageIndex));
+
+document.getElementById('speed-btn').addEventListener('click', e => {
+    state.speedMultiplier = state.speedMultiplier === 1 ? 2 : 1;
+    e.target.textContent = `${state.speedMultiplier}x`;
+    e.target.classList.toggle('active', state.speedMultiplier === 2);
+});
+
+document.getElementById('pause-btn').addEventListener('click', e => {
+    state.paused = !state.paused;
+    e.target.textContent = state.paused ? '再開' : '停止';
+    e.target.classList.toggle('active', state.paused);
+});
+
+// ==========================================
+// 15. メインゲームループ
+// ==========================================
+let lastTime = 0;
+const STEP_MS = 1000 / 30;
+let accumulator = 0;
+
+function gameLoop(timestamp) {
+    if (!lastTime) lastTime = timestamp;
+    const delta = timestamp - lastTime;
+    lastTime = timestamp;
+    accumulator += delta;
+
+    if (state.currentScreen === 'lobby') {
+        while (accumulator >= STEP_MS) {
+            renderLobbyBase();
+            accumulator -= STEP_MS;
+        }
+    } else {
+        while (accumulator >= STEP_MS) {
+            for (let s = 0; s < state.speedMultiplier; s++) {
+                updateSimulation();
+            }
+            accumulator -= STEP_MS;
+        }
+        renderBattle();
+        updateBattleUI();
     }
 
-    window.addEventListener('resize', initAmbient);
-    initAmbient();
-    animateAmbient();
-  </script>
+    requestAnimationFrame(gameLoop);
+}
+
+window.onload = () => {
+    buildSlotUI();
+    updateLobbyUI();
+    requestAnimationFrame(gameLoop);
+};
+</script>
 </body>
 </html>
 
