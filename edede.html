@@ -150,7 +150,7 @@
         </div>
         <div id="lobby-center">
             <div id="base-visual-area">
-                <div id="cat-speech-bubble">にゃんこ軍団、出撃準備完了だにゃ！新ステージ「雑魚の逆襲」では敵全員が青色になって襲ってくるにゃ！</div>
+                <div id="cat-speech-bubble">にゃんこ軍団、出撃準備完了だにゃ！宇宙編ステージが超難関化したにゃ！キモネコをLv.10進化させて波動ストッパーで対抗するにゃ！</div>
                 <canvas id="lobby-base-canvas" width="380" height="280"></canvas>
                 <div id="fusuma-box" title="ふすまをタップ！">
                     <span class="fusuma-tag">タップ!</span>
@@ -349,7 +349,7 @@ function getScaledUnitStats(idx) {
 function getCastleMaxHp() { return 10000 + (playerData.castleLevel - 1) * 3500; }
 function getCannonPower() { return 1500 + (playerData.cannonLevel - 1) * 650; }
 
-// 2. 敵キャラクターマスターデータ
+// 2. 敵キャラクターマスターデータ（宇宙編ボス・エリザベス56世を大幅強化）
 const ENEMY_TYPES = {
     doge: { name: 'わんこ', hp: 600, atk: 90, range: 120, speed: 2.1, kb: 3, attackInterval: 42, windup: 8, areaAttack: false, reward: 110, xpReward: 35, trait: 'white', bodyType: 'doge', color: '#f7f3e8', scale: 0.78 },
     snache: { name: 'にょろ', hp: 900, atk: 140, range: 130, speed: 2.6, kb: 3, attackInterval: 34, windup: 7, areaAttack: false, reward: 150, xpReward: 55, trait: 'white', bodyType: 'snache', color: '#e8f5e9', scale: 0.82 },
@@ -357,15 +357,15 @@ const ENEMY_TYPES = {
     pigge: { name: 'ブタヤロウ', hp: 6500, atk: 580, range: 150, speed: 1.5, kb: 2, attackInterval: 50, windup: 12, areaAttack: true, reward: 850, xpReward: 260, trait: 'red', bodyType: 'pigge', color: '#ff8a80', scale: 1.05 },
     gory: { name: 'ゴリさん', hp: 8500, atk: 1150, range: 160, speed: 3.1, kb: 3, attackInterval: 26, windup: 6, areaAttack: true, reward: 1200, xpReward: 420, trait: 'white', bodyType: 'gory', color: '#d7ccc8', scale: 1.12 },
     teacherBunBun: { name: 'ぶんぶん先生', hp: 58000, atk: 4200, range: 200, speed: 3.3, kb: 5, attackInterval: 28, windup: 8, areaAttack: true, reward: 5500, xpReward: 2500, trait: 'floating', isBoss: true, bodyType: 'bunbun', color: '#ffe0b2', scale: 1.55 },
-    alienBear: { name: 'エリザベス56世', hp: 145000, atk: 3600, range: 320, speed: 3.5, kb: 5, attackInterval: 15, windup: 5, areaAttack: true, continuousWaveRange: 760, waveChance: 0.30, reward: 8500, xpReward: 4500, trait: 'alien', isBoss: true, bodyType: 'alienPig', color: '#4dd0e1', scale: 1.55 }
+    alienBear: { name: 'エリザベス56世（宇宙覚醒）', hp: 380000, atk: 7500, range: 350, speed: 4.1, kb: 6, attackInterval: 14, windup: 4, areaAttack: true, continuousWaveRange: 920, waveChance: 0.55, reward: 15000, xpReward: 9500, trait: 'alien', isBoss: true, bodyType: 'alienPig', color: '#00e5ff', scale: 1.65 }
 };
 
-// 3. ステージ構成データ（新ステージ「雑魚の逆襲」：全員青色化）
+// 3. ステージ構成データ（宇宙編ステージを超難関化）
 const STAGES = [
     { chapter: '日本編 第1章', name: '福岡県（基本ステージ）', xpReward: 1200, bgTop: '#6ec6ff', bgBottom: '#e1f5fe', groundColor: '#689f38', castleHp: 12000, castleTriggerHp: 8000, bossWave: [{ type: 'pigge', count: 2, interval: 90 }, { type: 'gory', count: 1, interval: 60 }], spawns: [{ time: 60, type: 'doge', repeat: 999, interval: 150 }, { time: 240, type: 'snache', repeat: 999, interval: 220 }, { time: 500, type: 'thoseGuys', repeat: 999, interval: 320 }, { time: 900, type: 'pigge', repeat: 999, interval: 650 }] },
     { chapter: '日本編 第2章', name: '東京都（ゴリさん大進撃）', xpReward: 2800, bgTop: '#4fc3f7', bgBottom: '#fff9c4', groundColor: '#558b2f', castleHp: 22000, castleTriggerHp: 15000, bossWave: [{ type: 'gory', count: 3, interval: 75 }, { type: 'pigge', count: 2, interval: 90 }], spawns: [{ time: 50, type: 'doge', repeat: 999, interval: 120 }, { time: 180, type: 'thoseGuys', repeat: 999, interval: 180 }, { time: 360, type: 'pigge', repeat: 999, interval: 380 }, { time: 600, type: 'gory', repeat: 999, interval: 450 }] },
     { chapter: '日本編 第3章', name: '西表島（ぶんぶん先生襲来）', xpReward: 4800, bgTop: '#ff8a65', bgBottom: '#ffe0b2', groundColor: '#5d4037', castleHp: 35000, castleTriggerHp: 28000, bossWave: [{ type: 'teacherBunBun', count: 1, interval: 10 }, { type: 'gory', count: 2, interval: 140 }], spawns: [{ time: 40, type: 'snache', repeat: 999, interval: 130 }, { time: 180, type: 'thoseGuys', repeat: 999, interval: 200 }, { time: 450, type: 'gory', repeat: 999, interval: 420 }, { time: 750, type: 'pigge', repeat: 999, interval: 520 }] },
-    { chapter: '宇宙編 第1章', name: '月（波動ボス・エリザベス）', xpReward: 12000, bgTop: '#1a237e', bgBottom: '#3949ab', groundColor: '#37474f', castleHp: 65000, castleTriggerHp: 52000, bossWave: [{ type: 'alienBear', count: 1, interval: 10 }, { type: 'gory', count: 3, interval: 110 }], spawns: [{ time: 50, type: 'thoseGuys', repeat: 999, interval: 140 }, { time: 220, type: 'pigge', repeat: 999, interval: 360 }, { time: 400, type: 'gory', repeat: 999, interval: 340 }] },
+    { chapter: '宇宙編 第1章', name: '月・極限（波動嵐・エリザベス）', xpReward: 25000, bgTop: '#090d29', bgBottom: '#1a237e', groundColor: '#263238', castleHp: 180000, castleTriggerHp: 155000, bossWave: [{ type: 'alienBear', count: 1, interval: 10 }, { type: 'gory', count: 5, interval: 80 }, { type: 'pigge', count: 3, interval: 95 }], spawns: [{ time: 30, type: 'thoseGuys', repeat: 999, interval: 100 }, { time: 140, type: 'pigge', repeat: 999, interval: 230 }, { time: 260, type: 'gory', repeat: 999, interval: 210 }] },
     { chapter: 'レジェンド最凶', name: '雑魚の逆襲（青き軍団）', xpReward: 35000, forceBlueEnemies: true, bgTop: '#0d47a1', bgBottom: '#42a5f5', groundColor: '#1565c0', castleHp: 100000, castleTriggerHp: 75000, bossWave: [{ type: 'gory', count: 4, interval: 60 }, { type: 'pigge', count: 4, interval: 70 }], spawns: [{ time: 40, type: 'doge', repeat: 999, interval: 95 }, { time: 120, type: 'snache', repeat: 999, interval: 130 }, { time: 220, type: 'thoseGuys', repeat: 999, interval: 160 }, { time: 380, type: 'pigge', repeat: 999, interval: 280 }, { time: 520, type: 'gory', repeat: 999, interval: 320 }] }
 ];
 
@@ -577,7 +577,7 @@ document.getElementById('to-lobby-btn').addEventListener('click', () => switchSc
 
 const FUSUMA_MESSAGES = [
     'にゃんこ軍団は毎日世界侵略の準備中だにゃ！',
-    '新ステージ「雑魚の逆襲」では敵全員が青色に染まって登場するにゃ！',
+    '宇宙編のエリザベス56世は波動確率55%＆HP38万の超強敵だにゃ！美脚ネコで波動を止めろにゃ！',
     '壁役の「ネコ」と「タンクネコ」を連打して前線を守るのが基本だにゃ！',
     'ふすまを何度も開けてくれてありがとうにゃ！ネコ缶 +30 プレゼントだにゃ！！'
 ];
